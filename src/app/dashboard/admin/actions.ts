@@ -11,6 +11,7 @@ import { getAppUrl } from "@/lib/app-url";
 const userInput = z.object({ email: z.email(), fullName: z.string().trim().min(2).max(120), role: z.enum(["teacher", "student"]) });
 const courseInput = z.object({ code: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{2,24}$/), title: z.string().trim().min(2).max(120), description: z.string().trim().max(1000).optional() });
 const uuid = z.string().uuid();
+const academySettingsInput = z.object({ timezone: z.string().trim().min(3).max(64), passingPercentage: z.coerce.number().min(0).max(100), cwDay: z.coerce.number().int().min(0).max(6), restDay: z.coerce.number().int().min(0).max(6), followCwDay: z.enum(["true", "false"]) });
 
 function message(path: string, text: string) { redirect(`${path}?message=${encodeURIComponent(text)}`); }
 
@@ -61,4 +62,15 @@ export async function enrollStudent(formData: FormData) {
   const supabase = await createClient(); const { error } = await supabase.from("enrollments").upsert({ course_id: courseId.data, student_id: studentId.data });
   if (error) message("/dashboard/admin/courses", "Unable to enroll student.");
   await supabase.from("audit_events").insert({ actor_id: user.id, action: "course.student_enrolled", entity_type: "course", entity_id: courseId.data }); revalidatePath("/dashboard/admin/courses");
+}
+
+export async function updateAcademySettings(formData: FormData) {
+  const { user } = await requireUser(["admin"]);
+  const data = academySettingsInput.safeParse({ timezone: formData.get("timezone"), passingPercentage: formData.get("passingPercentage"), cwDay: formData.get("cwDay"), restDay: formData.get("restDay"), followCwDay: formData.get("followCwDay") ?? "false" });
+  if (!data.success) return message("/dashboard/admin/settings", "Please check the academy settings.");
+  const supabase = await createClient(); const hwRestDay = data.data.followCwDay === "true" ? data.data.cwDay : data.data.restDay;
+  const { error } = await supabase.from("academy_settings").update({ timezone: data.data.timezone, default_passing_percentage: data.data.passingPercentage, cw_day: data.data.cwDay, hw_rest_day: hwRestDay }).eq("id", true);
+  if (error) return message("/dashboard/admin/settings", "Unable to update academy settings.");
+  await supabase.from("audit_events").insert({ actor_id: user.id, action: "academy.settings_updated", entity_type: "academy_settings" });
+  revalidatePath("/dashboard/admin/settings"); message("/dashboard/admin/settings", "Academy settings saved.");
 }

@@ -7,7 +7,8 @@ export async function requireUser(roles?: UserRole[]) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("id, full_name, role").eq("id", user.id).single();
+  const { data: profile } = await supabase.from("profiles").select("id, full_name, role, is_active").eq("id", user.id).single();
   if (!profile || (roles && !roles.includes(profile.role as UserRole))) redirect("/dashboard");
-  return { user, profile: profile as { id: string; full_name: string; role: UserRole } };
+  if (!profile.is_active) redirect("/auth/error?reason=inactive");
+  return { user, profile: profile as { id: string; full_name: string; role: UserRole; is_active: boolean } };
 }
