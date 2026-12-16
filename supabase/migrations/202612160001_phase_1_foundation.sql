@@ -9,7 +9,7 @@ create table public.academy_settings (
   timezone text not null default 'Asia/Kolkata',
   default_passing_percentage numeric(5,2) not null default 70 check (default_passing_percentage between 0 and 100),
   cw_day smallint not null default 1 check (cw_day between 0 and 6),
-  hw_rest_day smallint not null default 6 check (hw_rest_day between 0 and 6),
+  hw_rest_day smallint not null default 1 check (hw_rest_day between 0 and 6),
   updated_at timestamptz not null default now()
 );
 
