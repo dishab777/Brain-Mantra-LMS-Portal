@@ -74,3 +74,22 @@ export async function updateAcademySettings(formData: FormData) {
   await supabase.from("audit_events").insert({ actor_id: user.id, action: "academy.settings_updated", entity_type: "academy_settings" });
   revalidatePath("/dashboard/admin/settings"); message("/dashboard/admin/settings", "Academy settings saved.");
 }
+
+export async function updateUserAccess(formData: FormData) {
+  const { user } = await requireUser(["admin"]); const profileId = uuid.safeParse(formData.get("profileId")); const role = z.enum(["admin", "teacher", "student"]).safeParse(formData.get("role")); const isActive = z.enum(["true", "false"]).safeParse(formData.get("isActive"));
+  if (!profileId.success || !role.success || !isActive.success) return message("/dashboard/admin/users", "Invalid user update.");
+  if (profileId.data === user.id && (role.data !== "admin" || isActive.data === "false")) return message("/dashboard/admin/users", "You cannot remove your own administrator access.");
+  const supabase = await createClient(); const { error } = await supabase.from("profiles").update({ role: role.data, is_active: isActive.data === "true" }).eq("id", profileId.data);
+  if (error) return message("/dashboard/admin/users", "Unable to update this user.");
+  await supabase.from("audit_events").insert({ actor_id: user.id, action: isActive.data === "true" ? "user.activated" : "user.deactivated", entity_type: "profile", entity_id: profileId.data }); revalidatePath("/dashboard/admin/users"); message("/dashboard/admin/users", "User access updated.");
+}
+
+export async function removeTeacher(formData: FormData) {
+  const { user } = await requireUser(["admin"]); const courseId = uuid.safeParse(formData.get("courseId")); const teacherId = uuid.safeParse(formData.get("teacherId")); if (!courseId.success || !teacherId.success) return message("/dashboard/admin/courses", "Invalid teacher removal.");
+  const supabase = await createClient(); await supabase.from("course_teachers").delete().eq("course_id", courseId.data).eq("teacher_id", teacherId.data); await supabase.from("audit_events").insert({ actor_id: user.id, action: "course.teacher_removed", entity_type: "course", entity_id: courseId.data }); revalidatePath("/dashboard/admin/courses");
+}
+
+export async function removeEnrollment(formData: FormData) {
+  const { user } = await requireUser(["admin"]); const courseId = uuid.safeParse(formData.get("courseId")); const studentId = uuid.safeParse(formData.get("studentId")); if (!courseId.success || !studentId.success) return message("/dashboard/admin/courses", "Invalid enrollment removal.");
+  const supabase = await createClient(); await supabase.from("enrollments").delete().eq("course_id", courseId.data).eq("student_id", studentId.data); await supabase.from("audit_events").insert({ actor_id: user.id, action: "course.student_removed", entity_type: "course", entity_id: courseId.data }); revalidatePath("/dashboard/admin/courses");
+}
