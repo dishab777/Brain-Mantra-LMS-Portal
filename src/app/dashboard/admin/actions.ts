@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getAppUrl } from "@/lib/app-url";
 
 const userInput = z.object({ email: z.email(), fullName: z.string().trim().min(2).max(120), role: z.enum(["teacher", "student"]) });
 const courseInput = z.object({ code: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{2,24}$/), title: z.string().trim().min(2).max(120), description: z.string().trim().max(1000).optional() });
@@ -18,7 +19,7 @@ export async function inviteUser(formData: FormData) {
   const data = userInput.safeParse({ email: formData.get("email"), fullName: formData.get("fullName"), role: formData.get("role") });
   if (!data.success) return message("/dashboard/admin/users", "Please provide a valid name, email, and role.");
   const admin = createAdminClient();
-  const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(data.data.email, { data: { full_name: data.data.fullName } });
+  const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(data.data.email, { data: { full_name: data.data.fullName }, redirectTo: `${getAppUrl()}/auth/callback` });
   if (error || !invited.user) return message("/dashboard/admin/users", error?.message ?? "Unable to create the invitation.");
   const invitedUser = invited.user;
   const { error: profileError } = await admin.from("profiles").update({ role: data.data.role, full_name: data.data.fullName }).eq("id", invitedUser.id);
