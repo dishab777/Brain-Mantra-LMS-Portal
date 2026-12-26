@@ -11,6 +11,8 @@ test("most specific passing threshold wins, including zero", () => {
 test("exactly 70 percent passes while a lower score fails", () => {
   assert.equal(calculateAssessmentResult([{ earned: 7, possible: 10 }], 70).passed, true);
   assert.equal(calculateAssessmentResult([{ earned: 6, possible: 10 }], 70).passed, false);
+  assert.deepEqual(calculateAssessmentResult([{ earned: 5.81, possible: 8.3 }], 70), { status: "graded", earned: 5.81, possible: 8.3, percentage: 70, passed: true });
+  assert.equal(calculateAssessmentResult([{ earned: 5.8, possible: 8.3 }], 70).passed, false);
 });
 
 test("ungraded subjective answers keep the entire result pending", () => {
@@ -21,4 +23,6 @@ test("invalid and empty scores cannot become a final grade", () => {
   assert.throws(() => calculateAssessmentResult([], 70), RangeError);
   assert.throws(() => calculateAssessmentResult([{ earned: 11, possible: 10 }], 70), RangeError);
   assert.throws(() => passingThreshold(70, null, 101), RangeError);
+  assert.throws(() => calculateAssessmentResult([{ earned: 0.111, possible: 1 }], 70), RangeError);
+  assert.throws(() => passingThreshold(70.001, null, null), RangeError);
 });
