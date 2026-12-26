@@ -4,29 +4,18 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
-  const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState<"email" | "google" | null>(null);
+  const [busy, setBusy] = useState(false);
 
   async function signInWithGoogle() {
-    setBusy("google"); setMessage("");
+    setBusy(true); setMessage("");
     try {
       const { error } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback` } });
-      if (error) { setMessage("Google sign-in could not be started. Please try again or use email."); setBusy(null); }
+      if (error) { setMessage("Google sign-in could not be started. Please try again or contact the academy."); setBusy(false); }
     } catch {
-      setMessage("Google sign-in is unavailable right now. Please try again or use email."); setBusy(null);
+      setMessage("Google sign-in is unavailable right now. Please try again or contact the academy."); setBusy(false);
     }
   }
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy("email"); setMessage("");
-    try {
-      const { error } = await createClient().auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
-      setMessage(error ? "We couldn’t send a sign-in link. Please check the email address and try again." : "Check your email for your secure sign-in link. Open it in the same browser and device where you requested it.");
-    } catch {
-      setMessage("Unable to send a sign-in link right now. Please try again.");
-    } finally { setBusy(null); }
-  }
-
-  return <div className="mt-8"><button type="button" onClick={signInWithGoogle} disabled={!googleEnabled || busy !== null} className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-5 py-3.5 font-bold text-slate-800 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"><span aria-hidden="true" className="text-xl font-extrabold text-blue-600">G</span>{busy === "google" ? "Connecting to Google…" : "Continue with Google"}</button>{!googleEnabled && <p className="mt-2 text-center text-xs text-slate-500">Google sign-in is not available right now. Please use email.</p>}<div className="my-7 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-slate-400"><span className="h-px flex-1 bg-slate-200" />or continue with email<span className="h-px flex-1 bg-slate-200" /></div><form onSubmit={submit} className="space-y-5"><label className="block text-sm font-bold text-slate-700" htmlFor="email">Email address<input id="email" required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 font-normal outline-none transition focus:border-[#ff714b] focus:ring-4 focus:ring-orange-100" /></label><button disabled={busy !== null} className="w-full rounded-xl bg-[#ff714b] px-5 py-3.5 font-bold text-white transition hover:bg-[#e85f3c] disabled:opacity-60">{busy === "email" ? "Sending secure link…" : "Send secure sign-in link"}</button></form>{message && <p role="status" className="mt-5 rounded-xl bg-slate-100 p-3 text-sm text-slate-700">{message}</p>}</div>;
+  return <div className="mt-8"><button type="button" onClick={signInWithGoogle} disabled={!googleEnabled || busy} className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-5 py-3.5 font-bold text-slate-800 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"><svg aria-hidden="true" viewBox="0 0 48 48" className="size-5"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11c-.5 2.5-1.9 4.6-4 6v5h6.5c3.8-3.5 6.1-8.6 6.1-14.6z"/><path fill="#34A853" d="M24 44c5.4 0 9.9-1.8 13.2-4.9l-6.5-5c-1.8 1.2-4.1 1.9-6.7 1.9-5.2 0-9.6-3.5-11.2-8.2H6.1V33C9.4 39.5 16.2 44 24 44z"/><path fill="#FBBC05" d="M12.8 27.8a12.1 12.1 0 0 1 0-7.6V15H6.1a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 12c2.9 0 5.5 1 7.6 3l5.7-5.7A19.2 19.2 0 0 0 24 4C16.2 4 9.4 8.5 6.1 15l6.7 5.2C14.4 15.5 18.8 12 24 12z"/></svg>{busy ? "Connecting to Google…" : "Continue with Google"}</button>{!googleEnabled && <p className="mt-3 text-center text-sm text-slate-600">Google sign-in is being set up. Please contact the academy for help.</p>}{message && <p role="status" className="mt-5 rounded-xl bg-slate-100 p-3 text-sm text-slate-700">{message}</p>}</div>;
 }

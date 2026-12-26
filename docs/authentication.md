@@ -10,8 +10,8 @@ The app uses Supabase Auth with PKCE. A successful OAuth or email code is exchan
 4. In Supabase Authentication → URL Configuration, keep `http://localhost:3000/auth/callback` as an allowed redirect for local development. Once the actual production domain is confirmed, add its exact `/auth/callback` URL as a separate allowed redirect; do not use an unrestricted wildcard.
 5. Test the flow from the login page in the same browser. The Google button is enabled only when Supabase reports the provider is available.
 
-## Email links
+## Existing email links
 
-Request a new link from `/login` and open it in the same browser and device. PKCE stores a verifier in the initiating browser, so opening the link in a different browser, clearing site data, or reusing an expired link can prevent the exchange. Do not share the link or authorization code. A missing or inactive application profile produces an account-help message; it does not grant access.
+The login page no longer requests email sign-in links. The callback remains compatible with previously issued links until they expire. PKCE stores a verifier in the initiating browser, so opening a link in a different browser, clearing site data, or reusing an expired link can prevent the exchange. Do not share links or authorization codes. A missing or inactive application profile produces an account-help message; it does not grant access.
 
 The exact production domain, provider credentials, SMTP configuration, real email delivery, identity linking, and complete OAuth/email-to-dashboard flow must be verified in their target environments before production launch.

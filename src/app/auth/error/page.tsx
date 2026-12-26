@@ -3,10 +3,10 @@ import { safeAuthErrorReason, type AuthErrorReason } from "@/lib/auth-errors";
 
 export const instant = false;
 const messages: Record<AuthErrorReason, { title: string; body: string }> = {
-  link: { title: "This sign-in link can’t be used", body: "It may have expired, already been used, or been opened on a different browser or device. Request a new link and open it in the same browser." },
-  cancelled: { title: "Sign-in was cancelled", body: "You can return to sign in and try Google or email again." },
-  provider: { title: "Google sign-in is unavailable", body: "Please try email sign-in or contact the academy if the problem continues." },
-  session: { title: "We couldn’t complete sign-in", body: "The sign-in link may be invalid or no longer usable. Request a new link and open it in the same browser." },
+  link: { title: "This sign-in link can’t be used", body: "It may have expired, already been used, or been opened on a different browser or device. Return to sign in and continue with Google." },
+  cancelled: { title: "Sign-in was cancelled", body: "You can return to sign in and try Google again." },
+  provider: { title: "Google sign-in is unavailable", body: "Please try again later or contact the academy for help." },
+  session: { title: "We couldn’t complete sign-in", body: "Your sign-in session may have expired or become invalid. Return to sign in and try Google again." },
   account: { title: "Your account needs attention", body: "Your profile may be unavailable or your account may be inactive. Contact the academy before trying again." },
   service: { title: "Sign-in is temporarily unavailable", body: "We couldn’t reach the account service. Please try again later or contact the academy." },
 };
