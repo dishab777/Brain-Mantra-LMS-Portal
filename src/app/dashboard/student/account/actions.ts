@@ -18,8 +18,19 @@ export async function saveProfile(_previous: ProfileFormState, formData: FormDat
   const data = schema.safeParse(Object.fromEntries(["student_name", "guardian_name", "phone", "age_grade", "country", "region", "city"].map((key) => [key, formData.get(key) ?? ""])));
   if (!data.success) return { success: false, message: "Please check your name and contact details." };
   const supabase = await createClient();
-  const { error } = await supabase.from("student_profiles").upsert({ student_id: user.id, ...data.data });
-  if (error) return { success: false, message: "Your profile could not be saved. Please try again." };
+  // Require the database to return the owned row before reporting success.
+  // An empty result is not evidence that a profile was persisted.
+  try {
+    const { data: saved, error } = await supabase.from("student_profiles")
+      .upsert({ student_id: user.id, ...data.data })
+      .select("student_id")
+      .maybeSingle();
+    if (error || saved?.student_id !== user.id) {
+      return { success: false, message: "Your profile could not be saved. Please try again." };
+    }
+  } catch {
+    return { success: false, message: "Your profile could not be saved. Check your connection and try again." };
+  }
   revalidatePath("/dashboard/student/account"); revalidatePath("/dashboard/student");
   return { success: true, message: "Your profile has been saved." };
 }
