@@ -1,0 +1,26 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { AppShell } from "@/components/app-shell";
+import { requireUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+
+export const instant = false;
+
+export default async function StudentLessonPage({ params }: { params: Promise<{ courseId: string; lessonId: string }> }) {
+  const { user, profile } = await requireUser(["student"]);
+  const parsed = z.object({ courseId: z.uuid(), lessonId: z.uuid() }).safeParse(await params);
+  if (!parsed.success) notFound();
+  const { courseId, lessonId } = parsed.data;
+  const supabase = await createClient();
+  const { data: enrollment, error: enrollmentError } = await supabase.from("enrollments").select("course_id").eq("course_id", courseId).eq("student_id", user.id).maybeSingle();
+  if (enrollmentError) throw new Error("Unable to check course access");
+  if (!enrollment) notFound();
+  const { data: course, error: courseError } = await supabase.from("courses").select("id").eq("id", courseId).eq("status", "published").maybeSingle();
+  if (courseError) throw new Error("Unable to check course availability");
+  if (!course) notFound();
+  const { data: lesson, error: lessonError } = await supabase.from("lessons").select("title, body, modules!inner(status)").eq("id", lessonId).eq("course_id", courseId).eq("status", "published").eq("modules.status", "published").maybeSingle();
+  if (lessonError) throw new Error("Unable to load lesson");
+  if (!lesson) notFound();
+  return <AppShell role="student" name={profile.full_name}><section className="space-y-6"><Link href={`/dashboard/student/courses/${courseId}`} className="inline-block text-sm font-bold text-orange-700 hover:underline">← Back to course</Link><article className="rounded-2xl border bg-white p-6 shadow-sm sm:p-8"><p className="text-xs font-extrabold uppercase tracking-wider text-orange-700">Lesson</p><h1 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-extrabold">{lesson.title}</h1>{lesson.body ? <div className="mt-6 whitespace-pre-wrap leading-8 text-slate-700">{lesson.body}</div> : <p className="mt-6 text-slate-500">Lesson content will appear here when it is available.</p>}</article></section></AppShell>;
+}
