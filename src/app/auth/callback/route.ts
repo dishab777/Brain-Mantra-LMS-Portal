@@ -23,6 +23,15 @@ export async function GET(request: Request) {
     if (profileError) return fail("service");
     if (!profile || !profile.is_active) return fail("account");
     if (profile.role !== "admin" && profile.role !== "teacher" && profile.role !== "student") return fail("account");
+    if (profile.role === "student") {
+      if ("redirectType" in data && data.redirectType === "recovery") {
+        return redirectTo("/dashboard/student/account?reset=1");
+      }
+      if (data.user.identities?.some(identity => identity.provider === "google")) {
+        const { data: login } = await supabase.rpc("my_student_login", { claim_welcome: true });
+        if (login?.welcome) return redirectTo("/dashboard/student/account?welcome=1");
+      }
+    }
     return redirectTo(`/dashboard/${profile.role}`);
   } catch {
     return fail("service");
