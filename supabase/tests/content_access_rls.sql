@@ -1,3 +1,4 @@
+begin;
 -- Isolated test data; wrap this script and the candidate migration in a transaction
 -- and always ROLLBACK. Do not run against a database containing these test IDs.
 insert into auth.users(id, raw_user_meta_data) values
@@ -27,7 +28,11 @@ insert into public.question_versions(id,question_id,course_id,version,question_t
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',true);
+insert into public.lesson_completions(lesson_id) values('94000000-0000-4000-8000-000000000001');
 do $$ begin
+  if (select count(*) from public.lesson_completions)<>1 then raise exception 'completion missing'; end if;
+  begin insert into public.lesson_completions(lesson_id) values('94000000-0000-4000-8000-000000000003');
+    raise exception 'completion bypass'; exception when insufficient_privilege then null; end;
   if (select count(*) from public.modules where id in ('93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002','93000000-0000-4000-8000-000000000003')) <> 1 then raise exception 'student module isolation failed'; end if;
   if (select count(*) from public.lessons where id in ('94000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000002','94000000-0000-4000-8000-000000000003')) <> 1 then raise exception 'student lesson isolation failed'; end if;
   if exists(select 1 from public.question_versions where id='96000000-0000-4000-8000-000000000001') then raise exception 'student read answer key'; end if;
@@ -53,3 +58,5 @@ set local role authenticated;
 do $$ begin
   if exists(select 1 from public.modules where id='93000000-0000-4000-8000-000000000001') then raise exception 'inactive teacher retained module access'; end if;
 end $$;
+
+rollback;

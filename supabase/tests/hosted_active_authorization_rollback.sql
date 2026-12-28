@@ -1,3 +1,4 @@
+begin;
 -- Execute only within an explicit transaction followed by ROLLBACK. Test users
 -- and profile changes are temporary; no real account or academic data is touched.
 create temporary table bm_auth_test_users (id uuid primary key, app_role public.app_role) on commit drop;
@@ -41,3 +42,5 @@ select set_config('request.jwt.claim.sub', (select id::text from bm_auth_test_us
 do $$ begin
   if public.current_role() is not null or (select count(*) from public.profiles) <> 0 then raise exception 'inactive admin retained access'; end if;
 end $$;
+
+rollback;
