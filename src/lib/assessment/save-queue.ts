@@ -2,6 +2,7 @@
 export class AnswerSaveQueue<T> {
   private pending: { value: T; revision: number } | undefined;
   private running = false;
+  private waiters: Array<() => void> = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
   private revision: number;
   private failed = false;
@@ -43,7 +44,16 @@ export class AnswerSaveQueue<T> {
         if (this.timer) { clearTimeout(this.timer); this.timer = undefined; }
         this.onStatus("saved");
       }
-    } finally { this.running = false; }
+    } finally {
+      this.running = false;
+      this.waiters.splice(0).forEach(resolve => resolve());
+    }
+  }
+
+  async drain() {
+    if (this.running) await new Promise<void>(resolve => this.waiters.push(resolve));
+    else await this.flush();
+    return !this.hasUnsavedChanges();
   }
 
   retry() {
