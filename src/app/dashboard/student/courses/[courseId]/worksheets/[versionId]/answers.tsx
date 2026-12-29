@@ -92,8 +92,15 @@ export function Answers({ attempt, sheet: initial }: { attempt: string; sheet: S
     const queue = new AnswerSaveQueue<Answer>(expected, async val => {
       detail = "Check your connection and retry.";
       for (let n = 0; n < 3; n++) {
-        const { data, error, status } = await createClient().rpc("save_worksheet_answer",
-          { aid: attempt, sid, qid: q.id, expected, val }).abortSignal(AbortSignal.timeout(12000));
+        let response;
+        try {
+          response = await createClient().rpc("save_worksheet_answer",
+            { aid: attempt, sid, qid: q.id, expected, val }).abortSignal(AbortSignal.timeout(12000));
+        } catch {
+          if (n < 2) await new Promise(resolve => setTimeout(resolve, 600 * (n + 1)));
+          continue;
+        }
+        const { data, error, status } = response;
         if (!error && data === expected + 1) { expected = data; revisions.current.set(key,data); return; }
         if (error?.code === "P0001") { detail = "Another edit was saved. Copy your answer and reload."; break; }
         if (status === 401 || status === 403) { detail = "Sign in again or check whether access has closed."; break; }
