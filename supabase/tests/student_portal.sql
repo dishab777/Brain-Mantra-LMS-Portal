@@ -30,6 +30,14 @@ begin
  update public.attendance set status='absent';
  if found then raise exception 'student edited attendance'; end if;
 end $$;
+set local request.jwt.claim.sub='b1000000-0000-4000-8000-000000000003';
+update public.announcements set archived_at=now()
+ where course_id='b2000000-0000-4000-8000-000000000001' and published_at<=now();
+set local request.jwt.claim.sub='b1000000-0000-4000-8000-000000000001';
+do $$ begin
+ if exists(select from public.announcements) or public.student_portal()->'posts'<>'[]'
+ or public.read_student_events(current_setting('test.k')) is not null then raise exception 'Archived announcement remained visible';end if;
+end $$;
 set local request.jwt.claim.sub='b1000000-0000-4000-8000-000000000002';
 do $$ begin
  if exists(select from public.attendance) or exists(select from public.announcements) or public.read_student_events(current_setting('test.k')) is not null

@@ -29,7 +29,17 @@ values ('92000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-00000000
  '92000000-0000-4000-8000-000000000001/rollback.csv','rollback.csv','text/csv',1),
  ('92000000-0000-4000-8000-000000000002','94000000-0000-4000-8000-000000000003',
  '92000000-0000-4000-8000-000000000002/rollback.csv','rollback.csv','text/csv',1);
+insert into public.resources(course_id,module_id,title,storage_path,file_name,mime_type,byte_size) values
+ ('92000000-0000-4000-8000-000000000001',null,'Course file','92000000-0000-4000-8000-000000000001/course.csv','course.csv','text/csv',1),
+ ('92000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000001','Module file',
+ '92000000-0000-4000-8000-000000000001/module.csv','module.csv','text/csv',1),
+ ('92000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002','Draft file',
+ '92000000-0000-4000-8000-000000000001/draft.csv','draft.csv','text/csv',1);
 insert into storage.objects(bucket_id,name) values
+ ('lesson-files','92000000-0000-4000-8000-000000000001/course.csv'),
+ ('lesson-files','92000000-0000-4000-8000-000000000001/module.csv'),
+ ('lesson-files','92000000-0000-4000-8000-000000000001/draft.csv'),
+ ('lesson-files','92000000-0000-4000-8000-000000000001/detached.csv'),
  ('lesson-files','92000000-0000-4000-8000-000000000001/rollback.csv'),
  ('lesson-files','92000000-0000-4000-8000-000000000002/rollback.csv');
 
@@ -38,6 +48,12 @@ select set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001'
 insert into public.lesson_completions(lesson_id) values('94000000-0000-4000-8000-000000000001');
 do $$ begin
   if (select count(*) from storage.objects where bucket_id='lesson-files' and name like '%/rollback.csv')<>1 then raise exception 'Student storage isolation failed';end if;
+  if (select count(*) from storage.objects where bucket_id='lesson-files'
+    and name like '92000000-0000-4000-8000-000000000001/%') <> 3 then raise exception 'Scoped storage visibility failed'; end if;
+  begin
+    perform public.admin_course_roster('92000000-0000-4000-8000-000000000001',1);
+    raise exception 'Student accessed roster';
+  exception when insufficient_privilege then null; end;
   if (select count(*) from public.lesson_completions)<>1 then raise exception 'completion missing'; end if;
   begin insert into public.lesson_completions(lesson_id) values('94000000-0000-4000-8000-000000000003');
     raise exception 'completion bypass'; exception when insufficient_privilege then null; end;
@@ -59,6 +75,14 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000003',true);
 do $$ begin
   if (select count(*) from public.modules where id in ('93000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002','93000000-0000-4000-8000-000000000003')) <> 3 then raise exception 'admin course access failed'; end if;
+  if (public.admin_course_roster('92000000-0000-4000-8000-000000000001',1)->>'total')::integer <> 1
+    or jsonb_array_length(public.admin_course_roster('92000000-0000-4000-8000-000000000001',2)->'rows') <> 0
+    then raise exception 'Course roster did not scope or page correctly'; end if;
+  if not exists(select from storage.objects where name='92000000-0000-4000-8000-000000000001/detached.csv')
+    then raise exception 'Admin cannot read detached objects for cleanup'; end if;
+  if not exists(select from pg_policies where schemaname='storage' and tablename='objects'
+    and policyname='admins remove detached lesson files' and qual like '%NOT (EXISTS%')
+    then raise exception 'Detached-file cleanup policy missing'; end if;
   if not exists(select 1 from public.question_versions where id='96000000-0000-4000-8000-000000000001') then raise exception 'admin cannot access question'; end if;
 end $$;
 reset role;

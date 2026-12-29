@@ -81,7 +81,12 @@ do $$ declare target record;
 begin
  select * into strict target from public.admin_marks()
  where student='a1000000-0000-4000-8000-000000000001' and earned is null;
+ if not exists(select from public.admin_evaluation_queue(target.course,false) where section=target.section and question=target.question)
+ then raise exception 'Pending evaluation missing from course queue';end if;
  perform public.admin_evaluate(target.section,target.question,1,'Rollback feedback');
+ if exists(select from public.admin_evaluation_queue(target.course,false) where section=target.section and question=target.question)
+ or not exists(select from public.admin_evaluation_queue(target.course,true) where section=target.section and question=target.question and earned=1)
+ then raise exception 'Evaluation queue did not reflect grade';end if;
  if not exists(select from public.admin_marks() where section=target.section and question=target.question
  and earned=1 and feedback='Rollback feedback') then raise exception 'Manual evaluation missing';end if;
  begin perform public.admin_evaluate(target.section,target.question,0,'duplicate');raise exception 'Duplicate accepted' using errcode='22000';
@@ -90,8 +95,10 @@ end $$;
 set local request.jwt.claim.sub='a1000000-0000-4000-8000-000000000001';
 do $$ declare a uuid:=current_setting('test.attempt')::uuid;
 begin
- if public.assessment_state(a)->'timing'->'a5000000-0000-4000-8000-000000000001'->'items' @> '[{"earned":1}]' is not true
+ if public.assessment_state(a)->'timing'->'a5000000-0000-4000-8000-000000000001'->'items' @> '[{"earned":1,"feedback":"Rollback feedback"}]' is not true
  then raise exception 'Manual marks missing from student scoresheet';end if;
+ begin perform public.admin_evaluation_queue(null,true);raise exception 'Student accessed evaluation queue';
+ exception when insufficient_privilege then null;end;
  begin perform public.admin_evaluate(gen_random_uuid(),gen_random_uuid(),1,'unauthorized');raise exception 'Student accessed grading';
  exception when insufficient_privilege then null;end;
 end $$;

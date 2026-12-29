@@ -1,6 +1,6 @@
 import { calculateAssessmentResult, type ScoreItem } from "@/lib/assessment/scoring";
 
-export type Mark = ScoreItem & { attempted: boolean };
+export type Mark = ScoreItem & { attempted: boolean; feedback?: string | null };
 export type Timing = {
   mode: string; ideal: number | null; start: string | null; end: string | null;
   deadline: string | null; required: boolean; blocked: boolean; items: Mark[];
@@ -24,6 +24,12 @@ export function Scores({ items, threshold, date }: { items: Mark[]; threshold?: 
         <div key={label}><dt className="text-sm">{label}</dt><dd className="font-bold">{value}</dd></div>)}
     </dl>
     <p className="font-bold">{result.status==="pending" ? "Provisional marks" : "Marks"} · {result.earned} / {result.possible}</p>
+    {threshold !== undefined && items.some(item => item.feedback) && <div>
+      <h3 className="font-semibold">Evaluation feedback</h3>
+      <ul className="mt-2 list-disc space-y-2 pl-5">
+        {items.map((item, index) => item.feedback && <li key={index} className="whitespace-pre-wrap break-words">{item.feedback}</li>)}
+      </ul>
+    </div>}
     {result.status==="pending" ? <p>{result.pending} pending administrator evaluation</p> :
       threshold !== undefined && <p>{result.percentage}% · {result.passed ? "Pass" : "Fail"} · Pass mark {threshold}%</p>}
   </div>;

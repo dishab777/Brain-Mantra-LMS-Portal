@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Development request URLs can contain one-time authentication codes.
   logging: { incomingRequests: false },
+  experimental: { serverActions: { bodySizeLimit: "4.2mb" } },
   turbopack: {
     rules: {
       "*.css": {

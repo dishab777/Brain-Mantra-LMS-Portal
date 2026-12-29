@@ -1,11 +1,13 @@
-import {consoleData} from "../data";
 import {requireUser} from "@/lib/auth";
 import {createClient} from "@/lib/supabase/server";
 import {redirect} from "next/navigation";
 import Link from "next/link";
 import {Builder} from "./builder";
 async function PageBody({searchParams}:{searchParams:Promise<Record<string,string>>}){
- const {db,courses}=await consoleData();
+ await requireUser(["admin"]);
+ const db = await createClient();
+ const { data: courses, error: catalogError } = await db.from("courses").select("id,title").order("title");
+ if(catalogError)throw Error("Courses unavailable");
  const {version,message,course}=await searchParams;
  const selected=courses.find(c=>c.id===course);
  const versionQuery=db.from("worksheet_versions").select("id,title,instructions,published_at").order("version",{ascending:false});
@@ -17,8 +19,8 @@ async function PageBody({searchParams}:{searchParams:Promise<Record<string,strin
  return <section className="space-y-5"><h1 className="text-3xl font-bold">Worksheets</h1>{message&&<p>{message}</p>}<Builder courses={selected?[selected]:courses} action={save}/>
  {versions.data.map(v=><Link key={v.id} className="block rounded-xl border bg-white p-3" href={"/admin/worksheets?version="+v.id+(selected?"&course="+selected.id:"")}>{v.title} · Review</Link>)}
  {item&&<article className="space-y-3 rounded-xl border bg-white p-5"><h2>{item.title}</h2><p>{item.instructions}</p>{preview?.data?.map((s:{title:string;questions:{prompt:string;options:string[];marks:number}[]},i:number)=><div key={i}><b>{s.title}</b><ol>{s.questions.map((q,j)=><li key={j}>{j+1}. {q.prompt} · {q.marks} marks · {q.options?.join(" / ")}</li>)}</ol></div>)}
- <form action={save}><input type="hidden" name="version" value={version}/><button name="op" value="publish">Publish worksheet</button> · <button name="op" value="archive">Unpublish</button></form>
- <form action={save}><input type="hidden" name="version" value={version}/><select name="kind"><option>CW</option><option>HW</option><option>Assignment</option></select><label>Opens (IST)<input type="datetime-local" name="opens"/></label><label>Due (IST)<input type="datetime-local" name="due"/></label><button name="op" value="dates">Save dates</button></form></article>}</section>;
+ <form action={save}><input type="hidden" name="version" value={version}/><input type="hidden" name="scope" value={selected?.id ?? ""}/><button name="op" value="publish">Publish worksheet</button> · <button name="op" value="archive">Unpublish</button></form>
+ <form action={save}><input type="hidden" name="version" value={version}/><input type="hidden" name="scope" value={selected?.id ?? ""}/><select name="kind"><option>CW</option><option>HW</option><option>Assignment</option></select><label>Opens (IST)<input type="datetime-local" name="opens"/></label><label>Due (IST)<input type="datetime-local" name="due"/></label><button name="op" value="dates">Save dates</button></form></article>}</section>;
 }
 async function save(form:FormData){
  "use server";
@@ -33,6 +35,8 @@ async function save(form:FormData){
  const result=await db.rpc("admin_build_worksheet",{course:get("course"),title:get("title"),instructions:get("instructions"),sections:JSON.parse(get("sections"))});
  error=result.error;version=result.data;
  }
- redirect("/admin/worksheets?version="+encodeURIComponent(version||"")+"&message="+(error?"Check+worksheet+configuration":"Saved"));
+ redirect("/admin/worksheets?"+new URLSearchParams({
+  version:version||"", course:get("scope"), message:error?"Check worksheet configuration":"Saved",
+ }));
 }
 export default PageBody;

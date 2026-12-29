@@ -1,3 +1,4 @@
+import { ResourceLinks } from "@/components/resource-links";
 import { LessonTools } from "./lesson-tools";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,7 +25,7 @@ export default async function StudentLessonPage({ params }: { params: Promise<{ 
   if (lessonError) throw new Error("Unable to load lesson");
   if (!lesson) notFound();
   const [files,completion]=await Promise.all([
-    supabase.from("resources").select("file_name, storage_path").eq("course_id",courseId).eq("lesson_id",lessonId),
+    supabase.from("resources").select("id, title, description, file_name, mime_type").eq("course_id",courseId).eq("lesson_id",lessonId),
     supabase.from("lesson_completions").select("lesson_id").eq("lesson_id",lessonId).maybeSingle(),
   ]);
   if(files.error||completion.error) throw Error("Lesson details unavailable");
@@ -40,5 +41,5 @@ export default async function StudentLessonPage({ params }: { params: Promise<{ 
   const index = ordered.findIndex((item) => item.id === lessonId);
   const previous = index > 0 ? ordered[index - 1] : undefined;
   const next = index >= 0 ? ordered[index + 1] : undefined;
-  return <AppShell role="student" name={profile.full_name}><section className="space-y-6"><Link href={`/dashboard/student/courses/${courseId}`} className="inline-block text-sm font-bold text-orange-700 hover:underline">← Back to course</Link><article className="rounded-2xl border bg-white p-6 shadow-sm sm:p-8"><p className="text-xs font-extrabold uppercase tracking-wider text-orange-700">Lesson</p><h1 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-extrabold">{lesson.title}</h1>{lesson.body ? <div className="mt-6 whitespace-pre-wrap leading-8 text-slate-700">{lesson.body}</div> : <p className="mt-6 text-slate-500">Lesson content will appear here when it is available.</p>}<LessonTools files={files.data} lesson={lessonId} done={!!completion.data}/></article><nav aria-label="Lesson navigation" className="flex flex-wrap justify-between gap-4">{previous && <Link className="rounded-xl border bg-white p-4 font-bold text-orange-700" href={`/dashboard/student/courses/${courseId}/lessons/${previous.id}`}>Previous: {previous.title}</Link>}{next && <Link className="rounded-xl border bg-white p-4 font-bold text-orange-700" href={`/dashboard/student/courses/${courseId}/lessons/${next.id}`}>Next: {next.title}</Link>}</nav></section></AppShell>;
+  return <AppShell role="student" name={profile.full_name}><section className="space-y-6"><Link href={`/dashboard/student/courses/${courseId}`} className="inline-block text-sm font-bold text-orange-700 hover:underline">← Back to course</Link><article className="rounded-2xl border bg-white p-6 shadow-sm sm:p-8"><p className="text-xs font-extrabold uppercase tracking-wider text-orange-700">Lesson</p><h1 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-extrabold">{lesson.title}</h1>{lesson.body ? <div className="mt-6 whitespace-pre-wrap leading-8 text-slate-700">{lesson.body}</div> : <p className="mt-6 text-slate-500">Lesson content will appear here when it is available.</p>}<ResourceLinks files={files.data}/><LessonTools lesson={lessonId} done={!!completion.data}/></article><nav aria-label="Lesson navigation" className="flex flex-wrap justify-between gap-4">{previous && <Link className="rounded-xl border bg-white p-4 font-bold text-orange-700" href={`/dashboard/student/courses/${courseId}/lessons/${previous.id}`}>Previous: {previous.title}</Link>}{next && <Link className="rounded-xl border bg-white p-4 font-bold text-orange-700" href={`/dashboard/student/courses/${courseId}/lessons/${next.id}`}>Next: {next.title}</Link>}</nav></section></AppShell>;
 }

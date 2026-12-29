@@ -14,9 +14,10 @@ export default async function Attendance({searchParams}:{searchParams:Promise<Re
   const course = z.uuid().safeParse(query.course).data;
   const student = z.uuid().safeParse(query.student).data;
   const db = await createClient();
+  const nextDate = new Date(Date.parse(date + "T00:00:00Z") + 86_400_000).toISOString().slice(0,10);
   let history = db.from("attendance").select("id,student_id,course_id,starts_at,status")
     .gte("starts_at",date+"T00:00:00+05:30")
-    .lt("starts_at",date+"T23:59:59.999999+05:30").order("starts_at");
+    .lt("starts_at",nextDate+"T00:00:00+05:30").order("starts_at");
   if(course) history=history.eq("course_id",course);
   if(student) history=history.eq("student_id",student);
   const [roster,records,students,courses] = await Promise.all([

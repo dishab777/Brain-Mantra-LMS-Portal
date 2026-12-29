@@ -1,30 +1,43 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { consoleData } from "../../data";
+import { requireUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 
 import { CourseScheduleForm } from "./schedule";
 
 export const instant = false;
 
-export default async function CourseDetails({ params, searchParams }: { params: Promise<{ courseId: string }>; searchParams: Promise<{schedule?:string}> }) {
+type Roster = {total: number; rows: {
+  id: string; name: string | null; email: string; username: string | null; active: boolean;
+  enrolled_at: string; cw_day: number | null; class_start: string | null; class_end: string | null;
+}[]};
+
+export default async function CourseDetails({ params, searchParams }: { params: Promise<{ courseId: string }>; searchParams: Promise<{schedule?:string; page?:string}> }) {
   const parsed = z.uuid().safeParse((await params).courseId);
   if (!parsed.success) notFound();
-  const { db, students, courses } = await consoleData();
-  const course = courses.find((item) => item.id === parsed.data);
-  if (!course) notFound();
-
-  const [lessons, worksheets, enrollments, schedule, overrides] = await Promise.all([
-    db.from("lessons").select("id", { count: "exact", head: true }).eq("course_id", course.id).eq("status", "published"),
-    db.from("worksheets").select("id", { count: "exact", head: true }).eq("course_id", course.id).eq("status", "published"),
-    db.from("enrollments").select("student_id, enrolled_at").eq("course_id", course.id),
-    db.from("course_schedule").select("*").eq("course_id", course.id).maybeSingle(),
-    db.from("course_student_schedule").select("*").eq("course_id", course.id),
+  await requireUser(["admin"]);
+  const db = await createClient();
+  const query = await searchParams;
+  const page = z.coerce.number().int().min(1).max(100000).catch(1).parse(query.page);
+  const courseId = parsed.data;
+  const [courseRecord, lessons, worksheets, rosterResult, schedule, resources] = await Promise.all([
+    db.from("courses").select("id,title,description,code,status").eq("id",courseId).maybeSingle(),
+    db.from("lessons").select("id,modules!inner(status)", {count:"exact",head:true})
+      .eq("course_id",courseId).eq("status","published").eq("modules.status","published"),
+    db.from("worksheets").select("id", {count:"exact",head:true}).eq("course_id",courseId).eq("status","published"),
+    db.rpc("admin_course_roster",{target_course:courseId,roster_page:page}),
+    db.from("course_schedule").select("cw_day,class_start,class_end").eq("course_id",courseId).maybeSingle(),
+    db.from("resources").select("id",{count:"exact",head:true}).eq("course_id",courseId),
   ]);
-  if (lessons.error || worksheets.error || enrollments.error || schedule.error || overrides.error) throw new Error("Course details unavailable");
-  const members = students.filter((student) => student.assigned.includes(course.id));
-
-  const notice = (await searchParams).schedule;
+  if (courseRecord.error || lessons.error || worksheets.error || rosterResult.error || schedule.error || resources.error) {
+    throw new Error("Course details unavailable");
+  }
+  const course = courseRecord.data;
+  if (!course) notFound();
+  const roster = rosterResult.data as Roster;
+  const notice = query.schedule;
+  const rosterLink = (next: number) => "/admin/courses/" + course.id + "?page=" + next + "#roster";
   return <section className="space-y-6">
     <Link className="text-sm font-bold text-orange-800" href="/admin/courses">← All Courses</Link>
     <header className="rounded-2xl bg-gradient-to-r from-slate-950 to-indigo-900 p-8 text-white">
@@ -32,11 +45,12 @@ export default async function CourseDetails({ params, searchParams }: { params: 
       <h1 className="mt-2 text-3xl font-bold">{course.title}</h1>
       {course.description && <p className="mt-3">{course.description}</p>}
     </header>
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {[
-        ["Enrolled students", members.length],
+        ["Enrolled students", roster.total],
         ["Published lessons", lessons.count],
         ["Published worksheets", worksheets.count],
+        ["Resources", resources.count],
       ].map(([label, count]) => <div key={label} className="rounded-xl border bg-white p-5">
         <p>{label}</p><strong className="text-2xl">{count}</strong>
       </div>)}
@@ -54,24 +68,26 @@ export default async function CourseDetails({ params, searchParams }: { params: 
       {notice && <p role="status">{notice === "saved" ? "Schedule saved." : "Schedule could not be saved. Enter both class times in order or leave both blank."}</p>}
       <CourseScheduleForm course={course.id} settings={schedule.data}/>
     </section>
-    <section className="rounded-xl border bg-white p-5">
+    <section id="roster" className="rounded-xl border bg-white p-5">
       <h2 className="text-xl font-bold">Enrolled students</h2>
-      {!members.length && <p className="mt-3 text-slate-600">No students are assigned to this course.</p>}
+      {!roster.rows.length && <p className="mt-3 text-slate-600">{roster.total ? "No students on this page." : "No students are assigned to this course."}</p>}
       <ul className="divide-y">
-        {members.map((student) => {
-          const enrollment = enrollments.data.find((item) => item.student_id === student.id);
-          return <li key={student.id} className="flex flex-wrap justify-between gap-3 py-4">
+        {roster.rows.map(student => <li key={student.id} className="flex flex-wrap justify-between gap-3 py-4">
             <div><Link className="font-bold text-orange-800 hover:underline" href={"/admin/courses/" + course.id + "/students/" + student.id}>{student.name || student.email}</Link>
               <p className="text-sm text-slate-600">{student.username} · {student.email}</p>
-              {enrollment && <p className="text-sm text-slate-600">Enrolled {new Date(enrollment.enrolled_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>}
+              <p className="text-sm text-slate-600">Enrolled {new Date(student.enrolled_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
             </div>
             <span>{student.active ? "Active" : "Inactive"}</span>
             <details className="w-full"><summary>Individual schedule</summary>
-              <CourseScheduleForm course={course.id} student={student.id} settings={overrides.data.find(row => row.student_id === student.id)}/>
+              <CourseScheduleForm course={course.id} student={student.id} settings={student}/>
             </details>
-          </li>;
-        })}
+          </li>
+        )}
       </ul>
+      <nav aria-label="Course roster pages" className="mt-3 flex flex-wrap gap-4">
+        {page > 1 && <Link href={rosterLink(page - 1)}>Previous</Link>}
+        {page * 25 < roster.total && <Link href={rosterLink(page + 1)}>Next</Link>}
+      </nav>
     </section>
   </section>;
 }

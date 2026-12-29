@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-type CourseSummary = {id:string;title:string;cw:number;enrolled_at:string;lessons_total:number;lessons_completed:number;worksheets_total:number;worksheets_completed:number;attempts:number;present:number;absent:number;last_attempt:string|null};
+type CourseSummary = {id:string;title:string;cw:number;class_start:string|null;class_end:string|null;enrolled_at:string;lessons_total:number;lessons_completed:number;worksheets_total:number;worksheets_completed:number;attempts:number;present:number;absent:number;last_attempt:string|null};
 const weekdays = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const date = (value:string) => new Date(value).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});
 
@@ -33,13 +33,13 @@ export default async function Student({params}:{params:Promise<{id:string}>}){
     </header>
     <section className="rounded-xl border bg-white p-4"><h2 className="text-xl font-bold">Overall assigned course progress</h2>
       <p>{total ? complete+" of "+total+" published items completed" : "No published academic content"}</p>
-      <p>{present+absent ? Math.round(100*present/(present+absent))+"% attendance across assigned courses" : "No marked attendance in assigned courses"}</p>
+      <p>{present+absent ? Math.round(100*present/(present+absent))+"% attendance across assigned courses · "+present+" present · "+absent+" absent" : "No marked attendance in assigned courses"}</p>
     </section>
     <h2 className="text-xl font-bold">Assigned courses</h2>
     {!courses.length && <p>No courses assigned.</p>}
     {courses.map(c=><article key={c.id} className="rounded-xl border bg-white p-4">
       <Link className="font-bold text-orange-800" href={"/admin/courses/"+c.id+"/students/"+student.id}>{c.title} · Progress and results →</Link>
-      <p>CW {weekdays[c.cw]} · Enrolled {date(c.enrolled_at)}</p>
+      <p>CW {weekdays[c.cw]} · {c.class_start && c.class_end ? c.class_start.slice(0,5)+"–"+c.class_end.slice(0,5)+" IST" : "Class hours unset"} · Enrolled {date(c.enrolled_at)}</p>
       <p>{c.lessons_completed}/{c.lessons_total} lessons · {c.worksheets_completed}/{c.worksheets_total} worksheets · {c.attempts} attempts</p>
       {c.last_attempt && <p>Last worksheet activity {date(c.last_attempt)}</p>}
     </article>)}

@@ -19,7 +19,7 @@ const filters = ["","active","inactive","assigned","unassigned"] as const;
 const input = "min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2";
 const button = "rounded-lg bg-orange-700 px-4 py-2 font-semibold text-white";
 const notices: Record<string,string> = {
-  saved:"Course assignments and CW days saved.",
+  saved:"Course assignments and class schedule saved.",
   "assignment-error":"Assignments could not be saved. Review the current selections and retry.",
   "name-saved":"Student name saved.",
   "name-error":"Enter a valid student name."
@@ -76,7 +76,7 @@ export default async function Students({searchParams}:{searchParams:Promise<Reco
           <p>CW {days[(c.cw+6)%7]} · {total ? Math.round((c.lessons_completed+c.worksheets_completed)/total*100)+"% complete" : "No published work"}</p>
           <p>{c.class_start && c.class_end ? c.class_start.slice(0,5)+"–"+c.class_end.slice(0,5)+" IST" : "Class hours unset"}</p>
           <p>{c.lessons_completed}/{c.lessons_total} lessons · {c.worksheets_completed} worksheets complete · {c.attempts} attempts · {c.worksheets_total-c.worksheets_completed} pending</p>
-          <p>{c.present+c.absent ? Math.round(c.present/(c.present+c.absent)*100)+"% attendance" : "No marked attendance"}</p>
+          <p>{c.present+c.absent ? Math.round(c.present/(c.present+c.absent)*100)+"% attendance · "+c.present+" present · "+c.absent+" absent" : "No marked attendance"}</p>
         </li>;
       })}</ul>
       <Link className="font-bold text-orange-800" href={"/admin/students/"+student.id}>Student details →</Link>
