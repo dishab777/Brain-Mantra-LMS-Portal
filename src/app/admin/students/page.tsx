@@ -1,3 +1,4 @@
+import { AssignmentForm, SaveAssignments } from "./assignment-form";
 import Link from "next/link";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
@@ -9,9 +10,10 @@ type Course = {
   id: string; title: string; cw: number; override: number | null;
   lessons_total: number; lessons_completed: number;
   worksheets_total: number; worksheets_completed: number;
+  class_start: string|null; class_end: string|null; start_override: string|null; end_override: string|null;
   attempts: number; present: number; absent: number; last_attempt: string | null;
 };
-type Student = {id:string; name:string|null; username:string|null; email:string; active:boolean; courses:Course[]; last_sign_in_at:string|null};
+type Student = {id:string; name:string|null; username:string|null; email:string; active:boolean; courses:Course[]; created_at:string; last_sign_in_at:string|null};
 const days = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const filters = ["","active","inactive","assigned","unassigned"] as const;
 const input = "min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2";
@@ -63,7 +65,7 @@ export default async function Students({searchParams}:{searchParams:Promise<Reco
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div><h2 className="text-xl font-bold">{student.name || "Name missing"}</h2>
           <p className="text-sm text-slate-600">{student.email}{student.username && " · "+student.username}</p>
-          <p className="text-sm text-slate-600">{student.courses.length} assigned · {student.last_sign_in_at ? "Last sign-in " + new Date(student.last_sign_in_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}) : "No sign-in recorded"}</p>
+          <p className="text-sm text-slate-600">Joined {new Date(student.created_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})} · {student.courses.length} assigned · {student.last_sign_in_at ? "Last sign-in " + new Date(student.last_sign_in_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}) : "No sign-in recorded"}</p>
         </div>
         <span className={"rounded-full px-3 py-1 text-sm font-bold "+(student.active?"bg-emerald-100 text-emerald-900":"bg-slate-100 text-slate-800")}>{student.active?"Active":"Inactive"}</span>
       </header>
@@ -72,13 +74,14 @@ export default async function Students({searchParams}:{searchParams:Promise<Reco
         return <li key={c.id} className="rounded-lg bg-slate-50 p-3 text-sm">
           <Link className="font-bold text-orange-800" href={"/admin/courses/"+c.id+"/students/"+student.id}>{c.title}</Link>
           <p>CW {days[(c.cw+6)%7]} · {total ? Math.round((c.lessons_completed+c.worksheets_completed)/total*100)+"% complete" : "No published work"}</p>
+          <p>{c.class_start && c.class_end ? c.class_start.slice(0,5)+"–"+c.class_end.slice(0,5)+" IST" : "Class hours unset"}</p>
           <p>{c.lessons_completed}/{c.lessons_total} lessons · {c.worksheets_completed} worksheets complete · {c.attempts} attempts · {c.worksheets_total-c.worksheets_completed} pending</p>
           <p>{c.present+c.absent ? Math.round(c.present/(c.present+c.absent)*100)+"% attendance" : "No marked attendance"}</p>
         </li>;
       })}</ul>
       <Link className="font-bold text-orange-800" href={"/admin/students/"+student.id}>Student details →</Link>
       <details><summary className="cursor-pointer font-bold text-orange-800">Assign Courses</summary>
-        <form action={assign} className="space-y-3 pt-3">
+        <AssignmentForm action={assign}>
           <input type="hidden" name="student" value={student.id}/>
           {student.courses.map(c=><input key={c.id} type="hidden" name="previous" value={c.id}/>)}
           {catalog.data.map(c=>{
@@ -88,10 +91,12 @@ export default async function Students({searchParams}:{searchParams:Promise<Reco
               <label className="text-sm">CW day <select className={input} name={"cw-"+c.id} defaultValue={existing?.override ?? ""} aria-label={c.title+" CW day"}>
                 <option value="">Inherit schedule</option>{days.map((d,i)=><option value={(i+1)%7} key={d}>{d}</option>)}
               </select></label>
+              <label className="text-sm">Start <input className={input} type="time" name={"start-"+c.id} defaultValue={existing?.start_override?.slice(0,5)}/></label>
+              <label className="text-sm">End <input className={input} type="time" name={"end-"+c.id} defaultValue={existing?.end_override?.slice(0,5)}/></label>
             </div>;
           })}
-          {catalog.data.length ? <><p className="text-sm text-slate-600">Uncheck a course to remove access. Academic records stay in the student’s history.</p><button className={button}>Save assignments</button></> : <p>No courses are available to assign.</p>}
-        </form>
+          {catalog.data.length ? <><p className="text-sm text-slate-600">Uncheck a course to remove access. Leave both times blank to inherit class hours. Academic records stay in the student’s history.</p><SaveAssignments/></> : <p>No courses are available to assign.</p>}
+        </AssignmentForm>
       </details>
       <details><summary className="cursor-pointer text-sm font-semibold">Correct student name</summary>
         <form action={correctName} className="mt-2 flex flex-wrap gap-2"><input type="hidden" name="student" value={student.id}/>

@@ -43,8 +43,9 @@ export default async function CourseDetails({ params, searchParams }: { params: 
     </div>
     <nav className="flex flex-wrap gap-3">
       <Link className="rounded-lg border bg-white p-3 font-bold text-orange-800" href="/admin/courses">Edit course</Link>
-      <Link className="rounded-lg border bg-white p-3 font-bold text-orange-800" href="/admin/content">Manage lessons and resources</Link>
-      <Link className="rounded-lg border bg-white p-3 font-bold text-orange-800" href="/admin/worksheets">Manage worksheets</Link>
+      <Link className="rounded-lg border bg-white p-3 font-bold text-orange-800" href={"/admin/content?course="+course.id}>Manage lessons and resources</Link>
+      <Link className="rounded-lg border bg-white p-3 font-bold text-orange-800" href={"/admin/worksheets?course="+course.id}>Manage worksheets</Link>
+      <Link className="rounded-lg border bg-white p-3 font-bold text-orange-800" href={"/admin/evaluations?course="+course.id}>Review submissions and evaluations</Link>
       <Link className="rounded-lg border bg-white p-3 font-bold text-orange-800" href={"/admin/students?course=" + course.id}>Manage assignments</Link>
     </nav>
     <section className="space-y-3 rounded-xl border bg-white p-5">

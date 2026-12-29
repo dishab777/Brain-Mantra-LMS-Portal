@@ -73,6 +73,29 @@ do $$ begin
  raise exception 'cross student';
 exception when insufficient_privilege then null; end $$;
 reset role;
+insert into auth.users(id) values('a1000000-0000-4000-8000-000000000003');
+update public.profiles set role='admin' where id='a1000000-0000-4000-8000-000000000003';
+set local role authenticated;
+set local request.jwt.claim.sub='a1000000-0000-4000-8000-000000000003';
+do $$ declare target record;
+begin
+ select * into strict target from public.admin_marks()
+ where student='a1000000-0000-4000-8000-000000000001' and earned is null;
+ perform public.admin_evaluate(target.section,target.question,1,'Rollback feedback');
+ if not exists(select from public.admin_marks() where section=target.section and question=target.question
+ and earned=1 and feedback='Rollback feedback') then raise exception 'Manual evaluation missing';end if;
+ begin perform public.admin_evaluate(target.section,target.question,0,'duplicate');raise exception 'Duplicate accepted' using errcode='22000';
+ exception when sqlstate 'P0001' then null;end;
+end $$;
+set local request.jwt.claim.sub='a1000000-0000-4000-8000-000000000001';
+do $$ declare a uuid:=current_setting('test.attempt')::uuid;
+begin
+ if public.assessment_state(a)->'timing'->'a5000000-0000-4000-8000-000000000001'->'items' @> '[{"earned":1}]' is not true
+ then raise exception 'Manual marks missing from student scoresheet';end if;
+ begin perform public.admin_evaluate(gen_random_uuid(),gen_random_uuid(),1,'unauthorized');raise exception 'Student accessed grading';
+ exception when insufficient_privilege then null;end;
+end $$;
+reset role;
 update public.profiles set is_active=false where id='a1000000-0000-4000-8000-000000000001';
 set local role authenticated;
 set local request.jwt.claim.sub='a1000000-0000-4000-8000-000000000001';

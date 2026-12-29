@@ -24,10 +24,20 @@ insert into public.questions(id,course_id) values ('95000000-0000-4000-8000-0000
 insert into public.question_versions(id,question_id,course_id,version,question_type,prompt,answer_key) values
  ('96000000-0000-4000-8000-000000000001','95000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000001',1,'short_answer','RLS test','{}'::jsonb);
 
+insert into public.resources(course_id,lesson_id,storage_path,file_name,mime_type,byte_size)
+values ('92000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000001',
+ '92000000-0000-4000-8000-000000000001/rollback.csv','rollback.csv','text/csv',1),
+ ('92000000-0000-4000-8000-000000000002','94000000-0000-4000-8000-000000000003',
+ '92000000-0000-4000-8000-000000000002/rollback.csv','rollback.csv','text/csv',1);
+insert into storage.objects(bucket_id,name) values
+ ('lesson-files','92000000-0000-4000-8000-000000000001/rollback.csv'),
+ ('lesson-files','92000000-0000-4000-8000-000000000002/rollback.csv');
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',true);
 insert into public.lesson_completions(lesson_id) values('94000000-0000-4000-8000-000000000001');
 do $$ begin
+  if (select count(*) from storage.objects where bucket_id='lesson-files' and name like '%/rollback.csv')<>1 then raise exception 'Student storage isolation failed';end if;
   if (select count(*) from public.lesson_completions)<>1 then raise exception 'completion missing'; end if;
   begin insert into public.lesson_completions(lesson_id) values('94000000-0000-4000-8000-000000000003');
     raise exception 'completion bypass'; exception when insufficient_privilege then null; end;
@@ -39,6 +49,7 @@ reset role;
 update public.courses set status='archived' where id='92000000-0000-4000-8000-000000000001';
 set local role authenticated;
 do $$ begin
+  if exists(select from storage.objects where bucket_id='lesson-files' and name like '%/rollback.csv') then raise exception 'Resource exposed after archive';end if;
   if exists(select 1 from public.modules where id='93000000-0000-4000-8000-000000000001') then raise exception 'student read module from archived course'; end if;
   if exists(select 1 from public.lessons where id='94000000-0000-4000-8000-000000000001') then raise exception 'student read lesson from archived course'; end if;
 end $$;

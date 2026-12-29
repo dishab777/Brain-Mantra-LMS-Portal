@@ -12,8 +12,12 @@ export async function assign(form: FormData) {
   const expected = z.array(z.uuid()).parse(form.getAll("previous"));
   const selected = z.array(z.uuid()).parse(form.getAll("course"));
   const weekdays = Object.fromEntries(selected.map(id => [id, form.get("cw-" + id) || null]));
+  const hours = Object.fromEntries(selected.map(id => [id, {
+    start: form.get("start-" + id) || null,
+    end: form.get("end-" + id) || null,
+  }]));
   const db = await createClient();
-  const {error} = await db.rpc("admin_save_student_assignments", {target, expected, selected, weekdays});
+  const {error} = await db.rpc("admin_save_course_hours", {target, expected, selected, weekdays, hours});
   revalidatePath("/admin/students");
   revalidatePath("/admin/courses", "layout");
   redirect("/admin/students?message=" + (error ? "assignment-error" : "saved"));
