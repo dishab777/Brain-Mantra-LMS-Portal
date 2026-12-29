@@ -1,4 +1,5 @@
 "use server";
+import { isUserRole } from "@/lib/auth";
 
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
@@ -44,7 +45,7 @@ export async function loginStudent(_: string, form: FormData) {
     });
     if (!data.session || !data.user || (!email.success && data.user.id!==account?.student)) return denied;
     const {data: profile}=await verifier.from("profiles").select("role,is_active").eq("id",data.user.id).single();
-    if(!profile?.is_active || !["admin","student"].includes(profile.role)) return denied;
+    if(!profile?.is_active || !isUserRole(profile.role)) return denied;
     if(profile.role==="student"){
     const { data: own } = await verifier.rpc("my_student_login");
     if (!own?.ready || (!email.success && own.username !== name.data)) return denied;

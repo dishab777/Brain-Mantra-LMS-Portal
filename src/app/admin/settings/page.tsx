@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Academy from "@/app/dashboard/admin/settings/page";
 import {requireUser} from "@/lib/auth";
 import {createClient} from "@/lib/supabase/server";
@@ -18,6 +19,6 @@ async function password(form:FormData){
 }
 export default async function Settings(props:Parameters<typeof Academy>[0]){
  const {user}=await requireUser(["admin"]);
- return <div className="space-y-6"><Academy {...props}/><section className="rounded-xl border bg-white p-5"><h2 className="font-bold">Administrator account</h2><p>{user.email}</p>
+ return <div className="space-y-6"><Academy {...props}/><section className="rounded-xl border bg-white p-5"><Link href="/admin/teachers" className="inline-block rounded-lg border bg-white p-3 font-semibold text-orange-800">Manage teachers</Link><h2 className="font-bold">Administrator account</h2><p>{user.email}</p>
  <form action={password} className="mt-3 grid gap-3"><input name="password" required minLength={15} type="password" autoComplete="new-password" placeholder="New password (15+ characters)"/><input name="confirmation" required type="password" placeholder="Confirm password" autoComplete="new-password"/><button>Change password</button></form></section></div>;
 }

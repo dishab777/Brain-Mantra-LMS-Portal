@@ -5,14 +5,14 @@ const section=()=>({title:"",mode:"practice",presentation:"single",seconds:"",qu
 export function Builder({courses,action}:{courses:{id:string;title:string}[];action:(f:FormData)=>Promise<void>}){
  const [sections,set]=useState([section()]);
  function edit(change:(draft:typeof sections)=>void){const draft=structuredClone(sections);change(draft);set(draft);}
- return <details className="rounded-xl border bg-white p-5"><summary>Create worksheet</summary><form action={action} className="mt-4 grid gap-4 [&_input]:border [&_select]:border [&_textarea]:border">
+ return <details className="rounded-xl border bg-white p-5"><summary>Create worksheet</summary><form action={action} className="mt-4 grid grid-cols-1 gap-4 [&_input]:max-w-full [&_input]:border [&_select]:max-w-full [&_select]:border [&_textarea]:min-w-0 [&_textarea]:border">
  <select name="course" required aria-label="Course">{courses.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select><input name="title" required placeholder="Worksheet title"/><textarea name="instructions" placeholder="Instructions"/>
- {sections.map((s,i)=><fieldset key={i} className="grid gap-2 rounded-lg border p-3"><legend>Section {i+1}</legend>
+ {sections.map((s,i)=><fieldset key={i} className="grid min-w-0 grid-cols-1 gap-2 rounded-lg border p-3"><legend>Section {i+1}</legend>
  <input required placeholder="Section title" value={s.title} onChange={e=>edit(d=>{d[i].title=e.target.value})}/>
  <label>Mode <select value={s.mode} onChange={e=>edit(d=>{d[i].mode=e.target.value})}>{["practice","grading","mentor"].map(v=><option key={v}>{v}</option>)}</select></label>
  <label>Presentation <select value={s.presentation} onChange={e=>edit(d=>{d[i].presentation=e.target.value})}>{["single","ten","table"].map(v=><option key={v}>{v}</option>)}</select></label>
  <label>Ideal time (seconds) <input type="number" min="1" required={s.mode==="grading"} value={s.seconds} onChange={e=>edit(d=>{d[i].seconds=e.target.value})}/></label>
- {s.questions.map((q,j)=><fieldset key={j} className="grid gap-2 rounded bg-slate-50 p-3"><legend>Question {j+1}</legend>
+ {s.questions.map((q,j)=><fieldset key={j} className="grid min-w-0 grid-cols-1 gap-2 rounded bg-slate-50 p-3"><legend>Question {j+1}</legend>
  <select value={q.type} onChange={e=>edit(d=>{d[i].questions[j].type=e.target.value})}>{["numerical","fill_blank","multiple_choice","multiple_select","true_false","matching","image_based","short_answer","long_answer"].map(v=><option key={v}>{v}</option>)}</select>
  <textarea required placeholder="Question prompt" value={q.prompt} onChange={e=>edit(d=>{d[i].questions[j].prompt=e.target.value})}/>
  <textarea placeholder="Choices or image URL, one per line" value={q.options} onChange={e=>edit(d=>{d[i].questions[j].options=e.target.value})}/>

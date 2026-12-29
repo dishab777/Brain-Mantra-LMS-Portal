@@ -22,12 +22,12 @@ const fields = z.object({
 });
 
 export async function saveResource(courseId: string, form: FormData) {
-  const { user } = await requireUser(["admin"]);
+  const { user, profile } = await requireUser(["admin","teacher"]);
   const db = await createClient();
   const bucket = db.storage.from("lesson-files");
   const get = (key: string) => String(form.get(key) ?? "");
   const go = (notice: string): never => redirect(
-    "/admin/content?" + new URLSearchParams({ course: courseId, resource: notice }),
+    "/" + profile.role + "/content?" + new URLSearchParams({ course: courseId, resource: notice }),
   );
   if (!z.uuid().safeParse(courseId).success) return go("invalid");
 

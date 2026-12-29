@@ -18,7 +18,7 @@ function Buttons({ existing }: { existing: boolean }) {
 export function ResourceForm({ action, existing, children }: {
   action: (form: FormData) => Promise<void>; existing: boolean; children: ReactNode;
 }) {
-  return <form action={action} className="grid gap-3" onChange={(event) => {
+  return <form action={action} className="grid min-w-0 grid-cols-1 gap-3 [&_input]:min-w-0 [&_textarea]:min-w-0" onChange={(event) => {
     if (event.target instanceof HTMLInputElement) event.target.setCustomValidity("");
   }} onSubmit={(event) => {
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;

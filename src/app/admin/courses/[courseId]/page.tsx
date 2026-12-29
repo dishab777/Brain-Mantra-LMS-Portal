@@ -61,6 +61,7 @@ export default async function CourseDetails({ params, searchParams }: { params: 
       <Link className="rounded-lg border bg-white p-3 font-bold text-orange-800" href={"/admin/worksheets?course="+course.id}>Manage worksheets</Link>
       <Link className="rounded-lg border bg-white p-3 font-bold text-orange-800" href={"/admin/evaluations?course="+course.id}>Review submissions and evaluations</Link>
       <Link className="rounded-lg border bg-white p-3 font-bold text-orange-800" href={"/admin/students?course=" + course.id}>Manage assignments</Link>
+      <Link className="rounded-lg border bg-white p-3 font-bold text-orange-800" href={"/admin/teachers?course="+course.id}>Assign teachers</Link>
     </nav>
     <section className="space-y-3 rounded-xl border bg-white p-5">
       <h2 className="text-xl font-bold">CW/HW Schedule Configuration</h2>
