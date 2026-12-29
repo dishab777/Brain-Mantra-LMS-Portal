@@ -59,10 +59,32 @@ Produce an import quality-control report recording:
 6. Functional/security tests performed and outcomes; any untested behavior or outstanding defects.
 7. Status: ready, draft/review required, duplicate/no change, or blocked. Never mark ready if the readiness gate fails.
 
-## Implementation audit at creation
+## Check the private transcription before importing
 
-Repository inspection found existing debounced answer queues, server-side assessment actions, section timing records, retry records and score calculations in `src/lib/assessment/`, the student worksheet UI, and the Supabase migrations dated 20261228. These require deployment and behavior verification; repository code alone does not establish production state.
+Keep the PDF and manifest outside the repository, in the approved private workspace. Run:
 
-Known gaps include: sections currently require an **Enter section** button rather than scroll activation; all questions render together instead of respecting `presentation`; check feedback requires a button and is not immediate; server-side deadline finalization is triggered by a subsequent request rather than proven background execution; and the admin builder does not establish a PDF identity, verification status, idempotent import or an explicit lesson association. Teacher access is not established (the admin-console migration disables `is_course_teacher`); admin and teacher section-score visibility must be verified and completed. Score displays need to include the required section time details and correct/total. Puzzle-grid validation and safe handling of unresolved keys require implementation. Review the interactions of worksheet-wide duration and section deadlines before enabling imports. An existing untracked submission draft is not a deployed migration and must not be treated as one.
+```powershell
+node scripts/check-phase-4-cw.mjs "<private path to PDF>" "<private path to manifest.json>"
+```
 
-No generic import script is provided yet: the current schema lacks a verified, concurrency-safe PDF import identity and complete source-to-lesson mapping. Implement and test those shared foundations before using an importer for live data. Do not publish a lesson merely because `admin_build_worksheet` accepts the JSON.
+Prepare a version 1 JSON manifest with these fields:
+
+| Object | Required fields |
+|---|---|
+| Root | `version: 1`, `source`, `lesson`, an ordered `sections` array, and an `excluded` array |
+| Source | `filename`, `id`, lowercase hex `sha256`, `pageCount`, and `inspectedPages` as the ordered list of visually inspected page numbers |
+| Lesson | `printedNumber` as text or null, and `number` as the proposed LMS lesson number |
+| Included section | `id`, `title`, `pages`, `kind`, `mode`, `presentation`, `idealSeconds`, `maxMarks`, `sourceQuestionCount`, and ordered `questions` |
+| Question | `label`, `page`, `prompt`, `marks`, and `verification`. For a puzzle, add `grid` as an array of equal-length rows |
+| Verification | `status: "verified"` with `answer` and private `evidence`, or `status: "review"` with a private `reason` |
+| Exclusion | `title`, `pages`, and `reason` |
+
+Use `abacus`, `visual`, `multiplication`, `division`, `puzzle`, or `other` for the section kind. Use `practice` or `grading` for mode and `single`, `ten`, `grid`, or `source` for presentation. Use null for an unstated time or mark. A grading duration must be resolved before the check passes. Enter the expected question count from the source independently of the transcription.
+
+The command checks the source digest, recorded visual coverage, section counts and marks, numbering, layout requirements, and review flags. It returns a nonzero exit code for structural failures or unresolved answers. Its report omits prompts, keys, and private notes. A passing result is a preflight check. Visual fidelity, arithmetic and puzzle correctness, database duplicate checks, lesson placement, and publication approval still require the checks above. The command makes no database writes.
+
+## Shared implementation and remaining publication requirements
+
+The shared assessment engine already supports debounced saves, database-backed response recovery, locks, server-side timing checks, retry records, and scoring. Student scoresheets display section names, attempted and correct totals, marks, and section timing. Teacher access is course-scoped. Verify each required behavior in the target environment before relying on it for an import.
+
+Before publishing a Phase 4 import, verify or complete automatic section activation, one- or ten-question presentation, immediate check feedback with safe retry accounting, deadline finalization when no student request follows expiry, puzzle-grid rendering and scoring, and staff access to individual section scoresheets. The shared builder also needs a versioned, atomic import path with a unique source identity, explicit worksheet-to-lesson association, and per-question verification records. Use the private preflight manifest as the input to that work. Keep lessons with unresolved checks unpublished.

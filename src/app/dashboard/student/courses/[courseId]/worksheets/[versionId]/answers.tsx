@@ -204,7 +204,9 @@ export function Answers({ attempt, sheet: initial }: { attempt: string; sheet: S
               <button disabled={busy} className="ml-3 font-bold text-orange-700" onClick={()=>act("check",s.id,q)}>Check answer</button></>}</p>}
           </div>;
         })}
-        {t.end ? <Scores items={t.items} date={t.end}/> : t.start && !sheet.finished &&
+        {t.end ? <Scores items={t.items} date={t.end} section={{
+          title: s.title, idealSeconds: t.ideal, elapsedSeconds: t.start ? elapsed : null,
+        }}/> : t.start && !sheet.finished &&
           <button disabled={busy || t.blocked} className={button} onClick={()=>act("submit",s.id)}>Submit Section</button>}
       </section>;
     })}
