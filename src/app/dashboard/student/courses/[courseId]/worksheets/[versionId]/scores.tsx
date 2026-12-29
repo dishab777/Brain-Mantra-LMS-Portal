@@ -24,7 +24,7 @@ export function Scores({ items, threshold, date }: { items: Mark[]; threshold?: 
         <div key={label}><dt className="text-sm">{label}</dt><dd className="font-bold">{value}</dd></div>)}
     </dl>
     <p className="font-bold">{result.status==="pending" ? "Provisional marks" : "Marks"} · {result.earned} / {result.possible}</p>
-    {result.status==="pending" ? <p>{result.pending} pending teacher evaluation</p> :
+    {result.status==="pending" ? <p>{result.pending} pending administrator evaluation</p> :
       threshold !== undefined && <p>{result.percentage}% · {result.passed ? "Pass" : "Fail"} · Pass mark {threshold}%</p>}
   </div>;
 }

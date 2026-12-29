@@ -2,7 +2,7 @@ begin;
 insert into auth.users(id,raw_user_meta_data) values
  ('b1000000-0000-4000-8000-000000000001','{}'),('b1000000-0000-4000-8000-000000000002','{}'),
  ('b1000000-0000-4000-8000-000000000003','{}');
-update public.profiles set role='teacher' where id='b1000000-0000-4000-8000-000000000003';
+update public.profiles set role='admin' where id='b1000000-0000-4000-8000-000000000003';
 insert into public.courses(id,code,title,status) values ('b2000000-0000-4000-8000-000000000001','ROLLBACK-ONLY','rollback','published');
 insert into public.enrollments(course_id,student_id) values ('b2000000-0000-4000-8000-000000000001','b1000000-0000-4000-8000-000000000001');
 insert into public.worksheets(id,course_id,title,status) values ('b3000000-0000-4000-8000-000000000001','b2000000-0000-4000-8000-000000000001','rollback','published');
@@ -12,13 +12,6 @@ insert into public.worksheet_dates(version_id,kind,opens_at,due_at) values ('b40
 insert into public.student_schedule(student_id,cw_day) values ('b1000000-0000-4000-8000-000000000001',4);
 set local role authenticated;
 set local request.jwt.claim.sub='b1000000-0000-4000-8000-000000000003';
-do $$ begin
- insert into public.attendance(course_id,student_id,starts_at,status) values ('b2000000-0000-4000-8000-000000000001','b1000000-0000-4000-8000-000000000001',now(),'present');
- raise exception 'teacher bypass';
-exception when insufficient_privilege then null; end $$;
-reset role;
-insert into public.course_teachers(course_id,teacher_id) values ('b2000000-0000-4000-8000-000000000001','b1000000-0000-4000-8000-000000000003');
-set local role authenticated;
 insert into public.attendance(course_id,student_id,starts_at,status) values ('b2000000-0000-4000-8000-000000000001','b1000000-0000-4000-8000-000000000001',now(),'present');
 insert into public.announcements(course_id,title,message,published_at)
 select 'b2000000-0000-4000-8000-000000000001','rollback','rollback',stamp from (values(now()),(null),(now()+interval '1 day')) x(stamp);

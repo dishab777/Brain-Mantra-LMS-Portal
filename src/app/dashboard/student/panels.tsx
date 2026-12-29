@@ -57,7 +57,7 @@ export function WorkList({portal,rows}:{portal:Portal;rows:Work[]}){
           "Submitted · "+dateTime(w.submitted_at,portal.schedule.zone) :
           (w.started_at?"In progress":"Pending")+" · "+due+(w.due_at?" · "+dateTime(w.due_at,portal.schedule.zone):"")}</p>
         {result && <strong className="block text-blue-900">{result.status==="pending"?
-          "Provisional · "+result.pending+" awaiting teacher review":
+          "Provisional · "+result.pending+" awaiting academy review":
           result.earned+" / "+result.possible+" · "+result.percentage+"% · "+(result.passed?"Pass":"Fail")}</strong>}
       </li>;
     })}</ul>;

@@ -26,28 +26,34 @@ async function network() {
 }
 
 export async function loginStudent(_: string, form: FormData) {
-  const name = handle.safeParse(form.get("username"));
+  const identifier=String(form.get("username")??"").trim().toLowerCase();
+  const email=z.email().safeParse(identifier);
+  const name = handle.safeParse(identifier);
   const secret = password.safeParse(form.get("password"));
-  if (!name.success || !secret.success) return denied;
+  if ((!name.success && !email.success) || !secret.success) return denied;
   try {
-    if (!await network() || !await allow("login", name.data)) return denied;
-    const { data: account, error } = await createAdminClient()
+    if (!await network() || !await allow("login", identifier)) return denied;
+    const { data: account, error } = email.success ? {data:null,error:null} : await createAdminClient()
       .rpc("resolve_student_login", { handle: name.data }).maybeSingle<{ student: string; email: string }>();
     if (error) return unavailable;
     // Keep the candidate session out of cookies until both ID and active role match.
     const verifier = createVerifier(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
       { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
     const { data } = await verifier.auth.signInWithPassword({
-      email: account?.email ?? "unavailable@example.invalid", password: secret.data,
+      email: email.data ?? account?.email ?? "unavailable@example.invalid", password: secret.data,
     });
-    if (!account || !data.session || data.user?.id !== account.student) return denied;
+    if (!data.session || !data.user || (!email.success && data.user.id!==account?.student)) return denied;
+    const {data: profile}=await verifier.from("profiles").select("role,is_active").eq("id",data.user.id).single();
+    if(!profile?.is_active || !["admin","student"].includes(profile.role)) return denied;
+    if(profile.role==="student"){
     const { data: own } = await verifier.rpc("my_student_login");
-    if (own?.username !== name.data) return denied;
+    if (!own?.ready || (!email.success && own.username !== name.data)) return denied;
+    }
     const client = await createClient();
     const { error: sessionError } = await client.auth.setSession(data.session);
     if (sessionError) return unavailable;
   } catch { return unavailable; }
-  redirect("/dashboard/student");
+  redirect("/dashboard");
 }
 
 export async function requestReset(_: string, form: FormData) {

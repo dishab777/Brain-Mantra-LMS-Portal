@@ -5,7 +5,7 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { cookies: { getAll: () => request.cookies.getAll(), setAll: (items) => { items.forEach(({ name, value }) => request.cookies.set(name, value)); response = NextResponse.next({ request }); items.forEach(({ name, value, options }) => response.cookies.set(name, value, options)); } } });
   const { data: { user } } = await supabase.auth.getUser();
-  if ((request.nextUrl.pathname.startsWith("/dashboard") && !user) || (request.nextUrl.pathname === "/login" && user)) {
+  if (((request.nextUrl.pathname.startsWith("/dashboard") || request.nextUrl.pathname.startsWith("/admin")) && !user) || (request.nextUrl.pathname === "/login" && user)) {
     const destination = user ? "/dashboard" : "/login";
     const redirect = NextResponse.redirect(new URL(destination, request.url));
     // Keep any refreshed or cleared session cookies when changing the response.
@@ -15,4 +15,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/dashboard/:path*", "/login"] };
+export const config = { matcher: ["/admin/:path*", "/dashboard/:path*", "/login"] };

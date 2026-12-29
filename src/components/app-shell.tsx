@@ -5,8 +5,7 @@ import type { UserRole } from "@/lib/auth";
 import { signOut } from "@/app/auth/sign-out/actions";
 
 const links: Record<UserRole, { href: string; label: string; icon: typeof LayoutDashboard }[]> = {
-  admin: [{ href: "/dashboard/admin", label: "Overview", icon: LayoutDashboard }, { href: "/dashboard/admin/users", label: "People", icon: Users }, { href: "/dashboard/admin/courses", label: "Courses", icon: BookOpen }, { href: "/dashboard/admin/settings", label: "Settings", icon: Settings }],
-  teacher: [{ href: "/dashboard/teacher", label: "Overview", icon: LayoutDashboard }, { href: "/dashboard/teacher/courses", label: "My courses", icon: BookOpen }],
+  admin: [{ href: "/admin", label: "Overview", icon: LayoutDashboard }, { href: "/admin/students", label: "People", icon: Users }, { href: "/admin/courses", label: "Courses", icon: BookOpen }, { href: "/admin/settings", label: "Settings", icon: Settings }],
   student: [],
 };
 

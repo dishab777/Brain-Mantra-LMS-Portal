@@ -23,13 +23,13 @@ export function StudentLogin() {
   const [notice, reset, waiting] = useActionState(requestReset, "");
   const [forgot, toggle] = useState(false);
   return <div className="mt-6 border-t border-slate-200 pt-5">
-    <h2 className="mb-3 font-bold">{forgot ? "Reset your password" : "Or use your student username"}</h2>
+    <h2 className="mb-3 font-bold">{forgot ? "Reset your password" : "Sign in with a password"}</h2>
     {forgot ? <form action={reset} className="space-y-3">
       <label className="text-sm font-semibold">Account email<input name="email" required type="email" autoComplete="email" className={field}/></label>
       <button disabled={waiting} className={button}>{waiting ? "Requesting…" : "Send reset link"}</button>
       <p role="status" className="text-sm">{notice}</p>
     </form> : <form action={action} className="space-y-3">
-      <label className="block text-sm font-semibold">Username<input name="username" autoComplete="username" autoCapitalize="none" required maxLength={40} className={field}/></label>
+      <label className="block text-sm font-semibold">Username or email<input name="username" autoComplete="username" autoCapitalize="none" required maxLength={254} className={field}/></label>
       <Secret login/>
       <button disabled={pending} className={button}>{pending ? "Signing in…" : "Log in"}</button>
       {message && <p role="alert" className="text-sm text-red-800">{message}</p>}

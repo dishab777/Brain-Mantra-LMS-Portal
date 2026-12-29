@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     const { data: profile, error: profileError } = await supabase.from("profiles").select("role, is_active").eq("id", data.user.id).maybeSingle();
     if (profileError) return fail("service");
     if (!profile || !profile.is_active) return fail("account");
-    if (profile.role !== "admin" && profile.role !== "teacher" && profile.role !== "student") return fail("account");
+    if (profile.role !== "admin" && profile.role !== "student") return fail("account");
     if (profile.role === "student") {
       if ("redirectType" in data && data.redirectType === "recovery") {
         return redirectTo("/dashboard/student/account?reset=1");
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
         if (login?.welcome) return redirectTo("/dashboard/student/account?welcome=1");
       }
     }
-    return redirectTo(`/dashboard/${profile.role}`);
+    return redirectTo(profile.role==="admin"?"/admin":"/dashboard/student");
   } catch {
     return fail("service");
   }
