@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { consoleData } from "../../../../data";
+
+type Attempt = {id:string;title:string;version:number;submitted_at:string|null;pending:number;earned:number|null;possible:number|null;pass_threshold:number|null;started_at:string};
+const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const date = (value:string) => new Date(value).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});
+
+export default async function Report({params}:{params:Promise<{courseId:string;studentId:string}>}){
+  const ids=z.object({courseId:z.uuid(),studentId:z.uuid()}).safeParse(await params);
+  if(!ids.success)notFound();
+  const {db,students,courses}=await consoleData();
+  const course=courses.find(c=>c.id===ids.data.courseId);
+  const student=students.find(s=>s.id===ids.data.studentId);
+  if(!course||!student)notFound();
+  const {data,error}=await db.rpc("admin_course_progress",{target_course:course.id,target_student:student.id});
+  if(error||!data)throw Error("Course progress unavailable");
+  const total=data.lessons_total+data.worksheets_total;
+  const completed=data.lessons_completed+data.worksheets_completed;
+  const sessions=data.present+data.absent;
+  return <section className="space-y-5">
+    <Link href={"/admin/courses/"+course.id} className="font-bold text-orange-800">← {course.title}</Link>
+    <h1 className="text-3xl font-bold">{student.name||student.email} · Course progress</h1>
+    <div className="rounded-xl border bg-white p-5">
+      <p>{total ? Math.round(completed/total*100)+"% complete" : "No published academic content"}</p>
+      <p>Lessons {data.lessons_completed} / {data.lessons_total} · Worksheets {data.worksheets_completed} / {data.worksheets_total}</p>
+      <p>CW on {days[data.cw]} · {data.attempts} attempts</p>
+      {data.last_attempt && <p>Latest worksheet activity {date(data.last_attempt)}</p>}
+    </div>
+    <h2 className="text-xl font-bold">Worksheet history</h2>
+    {!data.history.length && <p>No attempts recorded.</p>}
+    {(data.history as Attempt[]).map(attempt=>{
+      const earned=attempt.earned??0;
+      const score=attempt.possible ? earned/attempt.possible*100 : null;
+      const status=!attempt.submitted_at?"In progress":attempt.pending?"Awaiting evaluation":
+        score===null||attempt.pass_threshold===null?"Submitted":
+        earned*100>=attempt.possible!*attempt.pass_threshold?"Pass":"Fail";
+      return <article className="rounded-xl border bg-white p-4" key={attempt.id}>
+        <h3 className="font-bold">{attempt.title} · Version {attempt.version}</h3>
+        <p>{status} · Started {date(attempt.started_at)}</p>
+        {attempt.possible!==null && <p>{earned} / {attempt.possible} marks{status!=="Awaiting evaluation" && score!==null && " · "+score.toFixed(2)+"%"}</p>}
+      </article>;
+    })}
+    <h2 className="text-xl font-bold">Attendance</h2>
+    <p>{sessions ? Math.round(data.present/sessions*100)+"% attendance" : "No marked sessions"} · {data.present} present · {data.absent} absent</p>
+    <ul>{(data.attendance as {starts_at:string;status:string}[]).map(row=><li key={row.starts_at}>{date(row.starts_at)} · {row.status}</li>)}</ul>
+  </section>;
+}

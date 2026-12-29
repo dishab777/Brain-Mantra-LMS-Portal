@@ -22,6 +22,22 @@ export function Timeline({rows}:{rows:RecordRow[]}){
   </div> : <p>No attendance recorded for this period.</p>;
 }
 export function Week({portal,compact=false}:{portal:Portal;compact?:boolean}){
+  if (portal.course_schedules) return <div className="space-y-4">
+    {portal.course_schedules.length === 0 && <p>No published courses are assigned.</p>}
+    {portal.course_schedules.map(schedule => {
+      const days = weekly(schedule, portal.now);
+      const due = portal.work.find(w => w.course === schedule.course && !w.submitted_at && w.due_at && Date.parse(w.due_at) >= Date.parse(portal.now));
+      return <article key={schedule.course} className="space-y-2 text-sm">
+        <h3 className="font-bold">{schedule.title}</h3>
+        {(compact ? days.slice(0,1) : days.slice(0,7)).map(day => <p key={day.day}>
+          {day.day} · {[day.cw && "CW (" + day.hours + ")", day.hw && "HW"].filter(Boolean).join(" · ") || "Rest day"}
+        </p>)}
+        {due?.due_at && <Link className={link} href={path(due)}>Next deadline · {due.title} · {dateTime(due.due_at, schedule.zone)}</Link>}
+        {!portal.work.some(w => w.course === schedule.course && (w.kind === "CW" || w.kind === "HW")) && <p>No published classwork or homework yet.</p>}
+      </article>;
+    })}
+    <p className="text-sm text-slate-600">Asia/Kolkata</p>
+  </div>;
   const days=weekly(portal.schedule,portal.now);
   const next=days.find(d=>d.cw&&!d.ended);
   const due=portal.work.find(w=>!w.submitted_at && w.due_at && Date.parse(w.due_at)>=Date.parse(portal.now));
@@ -52,7 +68,7 @@ export function WorkList({portal,rows}:{portal:Portal;rows:Work[]}){
       return <li key={w.id} className="space-y-1 py-3 text-sm">
         <p className="text-slate-600">{w.course_name} · {w.kind||"Worksheet"}</p>
         <Link className={link} href={path(w)}>{w.title} →</Link>
-        <p className={due==="Overdue"?"text-red-800":"text-slate-700"}>{!w.started_at && w.opens_at && Date.parse(w.opens_at)>Date.parse(portal.now) ?
+        <p className={due==="Overdue"?"text-red-800":"text-slate-700"}>{!w.started_at && w.unavailable ? w.unavailable : !w.started_at && w.opens_at && Date.parse(w.opens_at)>Date.parse(portal.now) ?
           "Unavailable until "+dateTime(w.opens_at,portal.schedule.zone) : w.submitted_at ?
           "Submitted · "+dateTime(w.submitted_at,portal.schedule.zone) :
           (w.started_at?"In progress":"Pending")+" · "+due+(w.due_at?" · "+dateTime(w.due_at,portal.schedule.zone):"")}</p>

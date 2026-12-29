@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen, ChartNoAxesCombined, ShieldCheck, Sparkles } from
 
 const highlights = [
   { icon: BookOpen, title: "Purposeful learning", body: "Lessons, practice, and feedback in one calm, focused space." },
-  { icon: ChartNoAxesCombined, title: "Visible progress", body: "Every learner can see the next small step and celebrate growth." },
+  { icon: ChartNoAxesCombined, title: "Visible progress", body: "Every student can see the next small step and celebrate growth." },
   { icon: ShieldCheck, title: "Built for trust", body: "Role-based access keeps academic information private and secure." },
 ];
 

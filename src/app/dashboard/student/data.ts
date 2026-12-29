@@ -1,11 +1,11 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import type { Pattern } from "@/lib/student-week";
+import { weekly, type Pattern } from "@/lib/student-week";
 import type { ScoreItem } from "@/lib/assessment/scoring";
 
 export type Work = {
   id:string; course:string; course_name:string; title:string; kind:string|null;
-  instructions:string|null; opens_at:string|null; started_at:string|null; submitted_at:string|null; due_at:string|null;
+  unavailable?:string|null; instructions:string|null; opens_at:string|null; started_at:string|null; submitted_at:string|null; due_at:string|null;
   pass_threshold:number; items:ScoreItem[]|null;
 };
 export type Post = {
@@ -13,7 +13,20 @@ export type Post = {
   link:string|null; published_at:string; pinned:boolean;
 };
 export type Notice = {key:string; label:string; date:string; read:boolean};
-export type Portal = {now:string; work:Work[]; posts:Post[]; events:Notice[]; schedule:Pattern};
+export type CoursePattern = Pattern & {course:string; title:string};
+export type Portal = {now:string; work:Work[]; posts:Post[]; events:Notice[]; schedule:Pattern; course_schedules?:CoursePattern[]};
+export function currentWork(portal: Portal) {
+  const todayByCourse = new Map(portal.course_schedules?.map(schedule =>
+    [schedule.course, weekly(schedule, portal.now)[0]]));
+  return portal.work.filter(work => {
+    if (work.started_at) return true;
+    const today = todayByCourse.get(work.course);
+    if (!today) return true;
+    if (work.kind === "CW") return today.cw;
+    if (work.kind === "HW") return today.hw;
+    return true;
+  });
+}
 export type RecordRow = {id:string; course_id:string; starts_at:string; class_label:string|null; status:string};
 
 export const getPortal = cache(async ():Promise<Portal>=>{

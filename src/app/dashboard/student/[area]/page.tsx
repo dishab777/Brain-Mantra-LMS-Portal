@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
-import { attendance,courses,getPortal } from "../data";
+import { attendance,courses,currentWork,getPortal } from "../data";
 import { Week,Posts,Notices,Timeline,WorkList,completed,panel,dateTime } from "../panels";
 import { dayKey } from "@/lib/student-week";
 import { markRead } from "../read";
@@ -64,7 +64,7 @@ export default async function Area({params,searchParams}:{params:Promise<{area:s
       {area==="schedule" && <>
         <Week portal={portal}/>
         <h2 className="text-xl font-bold">Outstanding work</h2>
-        <WorkList portal={portal} rows={portal.work.filter(w=>!w.submitted_at)}/>
+        <WorkList portal={portal} rows={currentWork(portal).filter(w=>!w.submitted_at)}/>
         <h2 className="text-xl font-bold">Completed work</h2>
         <WorkList portal={portal} rows={completed(portal.work)}/>
       </>}
