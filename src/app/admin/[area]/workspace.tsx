@@ -23,7 +23,7 @@ const notices: Record<string,string> = {
 
 async function evaluate(filters: string, form: FormData) {
   "use server";
-  const {profile} = await requireUser(["admin","teacher"]);
+  const {profile} = await requireUser(["admin"]);
   const query = new URLSearchParams(filters);
   const input = markInput.safeParse({
     section:form.get("section"), question:form.get("question"), marks:form.get("marks"), note:form.get("feedback"),
@@ -45,7 +45,7 @@ export async function Manage({ params, searchParams }: {
   const {area} = await params;
   if (area === "schedules") redirect("/admin/students");
   if (area !== "announcements" && area !== "evaluations") notFound();
-  const {profile} = await requireUser(["admin","teacher"]);
+  const {profile} = await requireUser(["admin"]);
 
   const query = await searchParams;
   const page = z.coerce.number().int().min(1).max(100000).catch(1).parse(query.page);
@@ -69,12 +69,7 @@ export async function Manage({ params, searchParams }: {
   return <section className="space-y-4 [&_input]:rounded-lg [&_input]:border [&_input]:p-2 [&_select]:max-w-full [&_select]:border [&_select]:p-2 [&_textarea]:rounded-lg [&_textarea]:border [&_textarea]:p-2 [&_button]:rounded-lg [&_button]:bg-orange-700 [&_button]:p-2 [&_button]:text-white">
     <h1 className="text-3xl font-bold capitalize">{area}</h1>
     {query.message && <p role="status">{notices[query.message]}</p>}
-    {area === "announcements" && profile.role === "teacher" ? <ul className="space-y-3">
-      {(records.data.slice(0,pageSize) as Announcement[]).map(item => <li key={item.id} className="rounded-xl border bg-white p-4">
-        <h2 className="font-bold">{item.title}</h2><p className="whitespace-pre-wrap">{item.message}</p>
-        {item.link && <a href={item.link} className="text-orange-800 underline">Open announcement link</a>}
-      </li>)}
-    </ul> : area === "announcements" ? <>
+    {area === "announcements" ? <>
       <details className="rounded-xl border bg-white p-4"><summary className="font-semibold">Create announcement</summary>
         <AnnouncementForm courses={catalog.data}/>
       </details>

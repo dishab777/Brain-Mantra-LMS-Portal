@@ -6,7 +6,7 @@ export const roles = ["admin", "teacher", "student"] as const;
 export type UserRole = typeof roles[number];
 
 export const roleHome: Record<UserRole, string> = {
-  admin: "/admin", teacher: "/teacher", student: "/dashboard/student",
+  admin: "/admin", teacher: "/account-status", student: "/dashboard/student",
 };
 
 export function isUserRole(value: unknown): value is UserRole {

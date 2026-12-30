@@ -4,6 +4,7 @@ import { Scores, duration, type Timing } from "./scores";
 import { useEffectEvent, useEffect, useRef, useState } from "react";
 import { AnswerSaveQueue } from "@/lib/assessment/save-queue";
 import { createClient } from "@/lib/supabase/client";
+import { visibleHeading } from "@/lib/assessment/section-visibility";
 
 type Answer = string | string[] | boolean;
 type Question = {
@@ -119,6 +120,34 @@ export function Answers({ attempt, sheet: initial }: { attempt: string; sheet: S
   const [busy, setBusy] = useState(false);
   const guard = useRef(false);
   const [error, setError] = useState("");
+  const [visibleSections, setVisibleSections] = useState<string[]>([]);
+  const [pageVisible, setPageVisible] = useState(false);
+  const automaticStarts = useRef(new Set<string>());
+
+  useEffect(() => {
+    function updateVisibility() { setPageVisible(document.visibilityState === "visible"); }
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => document.removeEventListener("visibilitychange", updateVisibility);
+  }, []);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => {
+      setVisibleSections(previous => {
+        const visible = new Set(previous);
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
+        }
+        return [...visible];
+      });
+    }, { threshold: 0.5 });
+    for (const section of sheet.sections) {
+      const heading = document.getElementById(`section-heading-${section.id}`);
+      if (heading) observer.observe(heading);
+    }
+    return () => observer.disconnect();
+  }, [sheet.sections]);
 
   const [now, setNow] = useState(Date.parse(sheet.now));
   useEffect(() => {
@@ -162,6 +191,22 @@ export function Answers({ attempt, sheet: initial }: { attempt: string; sheet: S
   }
 
   const expire = useEffectEvent((id:string) => { void act("expire",id); });
+  const enter = useEffectEvent((id:string) => { void act("enter", id); });
+  useEffect(() => {
+    if (busy || sheet.finished || error || !pageVisible) return;
+    const id = visibleSections.map(value => value.replace(/^section-heading-/, ""))
+      .find(value => {
+        const heading = document.getElementById(`section-heading-${value}`);
+        const rect = heading?.getBoundingClientRect();
+        const visible = rect && visibleHeading(rect, window.innerWidth, window.innerHeight);
+        return visible && sheet.timing[value] && !sheet.timing[value].start &&
+          !sheet.timing[value].end && !sheet.timing[value].blocked && !automaticStarts.current.has(value);
+      });
+    if (id) {
+      automaticStarts.current.add(id);
+      enter(id);
+    }
+  }, [visibleSections, pageVisible, busy, sheet, error]);
   useEffect(() => {
     if (busy || sheet.finished || error) return;
     const expired = Object.entries(sheet.timing ?? {}).find(([,t])=>!t.blocked && !t.end && t.deadline && Date.parse(t.deadline)<=now);
@@ -187,7 +232,7 @@ export function Answers({ attempt, sheet: initial }: { attempt: string; sheet: S
       const closed=!!sheet.finished || !!t.end || expired || t.blocked;
       const elapsed=t.start ? Math.max(0,(Math.min(t.end?Date.parse(t.end):now,t.deadline?Date.parse(t.deadline):Infinity)-Date.parse(t.start))/1000) : 0;
       return <section key={s.id} id={s.id} className="space-y-5 border-t pt-5">
-        <h2 className="text-xl font-bold">{s.title} {!t.required && "· Optional"}</h2>
+        <h2 id={"section-heading-"+s.id} className="text-xl font-bold">{s.title} {!t.required && "· Optional"}</h2>
         {t.mode==="grading" && !t.end ? <p>Countdown · {duration(t.deadline?Math.max(0,Math.ceil((Date.parse(t.deadline)-now)/1000)):t.ideal??0)}</p> :
           <p>Ideal time · {t.ideal?duration(t.ideal):"Unspecified"} · {t.end?"Time taken":"Stopwatch"} {duration(elapsed)}</p>}
         {t.blocked && <p>Section locked</p>}

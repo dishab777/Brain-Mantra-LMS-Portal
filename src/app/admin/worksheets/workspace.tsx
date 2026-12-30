@@ -4,7 +4,7 @@ import {redirect} from "next/navigation";
 import Link from "next/link";
 import {Builder} from "./builder";
 export async function Worksheets({searchParams}:{searchParams:Promise<Record<string,string>>}){
- const {profile}=await requireUser(["admin","teacher"]);
+ const {profile}=await requireUser(["admin"]);
  const db = await createClient();
  const { data: courses, error: catalogError } = await db.from("courses").select("id,title").order("title");
  if(catalogError)throw Error("Courses unavailable");
@@ -24,7 +24,7 @@ export async function Worksheets({searchParams}:{searchParams:Promise<Record<str
 }
 async function save(form:FormData){
  "use server";
- const {profile}=await requireUser(["admin","teacher"]);const db=await createClient();
+ const {profile}=await requireUser(["admin"]);const db=await createClient();
  const get=(k:string)=>String(form.get(k)||"");const op=get("op");let version=get("version");let error;
  if(op==="dates"){
  const stamp=(k:string)=>get(k)?new Date(get(k)+"+05:30").toISOString():null;

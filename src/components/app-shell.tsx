@@ -6,15 +6,7 @@ import { signOut } from "@/app/auth/sign-out/actions";
 
 const links: Record<UserRole, { href: string; label: string; icon: typeof LayoutDashboard }[]> = {
   admin: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard }, { href: "/admin/students", label: "Students", icon: Users }, { href: "/admin/courses", label: "All Courses", icon: BookOpen }, { href: "/admin/attendance", label: "Attendance", icon: Users }, { href: "/admin/announcements", label: "Announcements", icon: LayoutDashboard }, { href: "/admin/settings", label: "Account / Settings", icon: Settings }],
-  teacher: [
-    { href: "/teacher", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/teacher/courses", label: "My Courses", icon: BookOpen },
-    { href: "/teacher/students", label: "Students", icon: Users },
-    { href: "/teacher/worksheets", label: "Worksheets", icon: BookOpen },
-    { href: "/teacher/evaluations", label: "Evaluations", icon: LayoutDashboard },
-    { href: "/teacher/announcements", label: "Announcements", icon: LayoutDashboard },
-    { href: "/teacher/account", label: "Account / Settings", icon: Settings },
-  ],
+  teacher: [],
   student: [],
 };
 

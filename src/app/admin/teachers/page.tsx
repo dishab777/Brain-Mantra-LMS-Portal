@@ -7,7 +7,7 @@ import { createTeacher, saveTeacher } from "./actions";
 
 type Teacher={id:string;name:string;email:string;active:boolean;assigned:boolean};
 const notices:Record<string,string>={
-  created:"Teacher account created. They can use Google with that email or request an email sign-in link.",
+  created:"Teacher account created. Course assignments can be managed here.",
   saved:"Teacher access updated.", invalid:"Check the required fields.",
   failed:"The change was not saved. Check whether the account or course already exists.",
   review:"Teacher setup did not finish. Review this account before sharing sign-in instructions.",

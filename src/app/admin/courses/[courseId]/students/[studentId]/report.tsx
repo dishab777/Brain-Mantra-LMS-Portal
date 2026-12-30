@@ -12,13 +12,11 @@ export async function Report({params}:{params:Promise<{courseId:string;studentId
   const ids=z.object({courseId:z.uuid(),studentId:z.uuid()}).safeParse(await params);
   if(!ids.success)notFound();
   const {courseId,studentId}=ids.data;
-  const {profile}=await requireUser(["admin","teacher"]);
+  await requireUser(["admin"]);
   const db=await createClient();
   const [courseRecord,studentRecord]=await Promise.all([
     db.from("courses").select("id,title").eq("id",courseId).maybeSingle(),
-    profile.role==="teacher"
-      ? db.rpc("teacher_students",{selected_course:courseId,search_text:"",selected_student:studentId}).maybeSingle<{student_name:string|null}>()
-      : db.rpc("admin_course_student",{target_student:studentId}).maybeSingle<{name:string|null;email:string}>(),
+    db.rpc("admin_course_student",{target_student:studentId}).maybeSingle<{name:string|null;email:string}>(),
   ]);
   if(courseRecord.error||studentRecord.error)throw Error("Course progress unavailable");
   const course=courseRecord.data;
@@ -28,7 +26,7 @@ export async function Report({params}:{params:Promise<{courseId:string;studentId
   if(progress.error?.code==="42501")notFound();
   if(progress.error||!progress.data)throw Error("Course progress unavailable");
   const data=progress.data;
-  const displayName="name" in student ? student.name||student.email : student.student_name||"Student";
+  const displayName=student.name||student.email;
   const total=data.lessons_total+data.worksheets_total;
   const completed=data.lessons_completed+data.worksheets_completed;
   const sessions=data.present+data.absent;
@@ -38,7 +36,7 @@ export async function Report({params}:{params:Promise<{courseId:string;studentId
   const evaluated=submitted.filter(attempt=>attempt.pending===0 && attempt.possible!==null);
   const latest=[...evaluated].sort((a,b)=>Date.parse(b.submitted_at!)-Date.parse(a.submitted_at!))[0];
   return <section className="space-y-5">
-    <Link href={"/"+profile.role+"/courses/"+course.id} className="font-bold text-orange-800">← {course.title}</Link>
+    <Link href={"/admin/courses/"+course.id} className="font-bold text-orange-800">← {course.title}</Link>
     <h1 className="text-3xl font-bold">{displayName} · Course progress</h1>
     <div className="rounded-xl border bg-white p-5">
       <p>{total ? Math.round(completed/total*100)+"% complete" : "No published academic content"}</p>

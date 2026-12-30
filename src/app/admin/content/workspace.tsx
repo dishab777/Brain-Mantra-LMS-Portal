@@ -6,7 +6,7 @@ import {createClient} from "@/lib/supabase/server";
 import {redirect} from "next/navigation";
 async function save(form:FormData){
  "use server";
- const {profile}=await requireUser(["admin","teacher"]);
+ const {profile}=await requireUser(["admin"]);
  const db=await createClient();const get=(k:string)=>String(form.get(k)||"");
  const table=get("table"),id=get("id");
  if(table!=="modules" && table!=="lessons")throw Error("Invalid operation");
@@ -18,7 +18,7 @@ async function save(form:FormData){
 
 }
 export async function Content({searchParams}:{searchParams:Promise<{message?:string;course?:string;resource?:string}>}){
- await requireUser(["admin","teacher"]);
+ await requireUser(["admin"]);
  const db=await createClient();
  const {data:courses,error}=await db.from("courses").select("id,title").order("title");
  if(error)throw Error("Courses unavailable");

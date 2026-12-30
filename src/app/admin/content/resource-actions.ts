@@ -22,7 +22,7 @@ const fields = z.object({
 });
 
 export async function saveResource(courseId: string, form: FormData) {
-  const { user, profile } = await requireUser(["admin","teacher"]);
+  const { user, profile } = await requireUser(["admin"]);
   const db = await createClient();
   const bucket = db.storage.from("lesson-files");
   const get = (key: string) => String(form.get(key) ?? "");
